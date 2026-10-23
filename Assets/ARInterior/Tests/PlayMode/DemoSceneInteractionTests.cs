@@ -298,6 +298,23 @@ namespace ARInterior.Tests
             Assert.AreEqual(1.5f, chair.transform.localScale.x, 1e-3f);
         }
 
+        [Test]
+        public void TwoFingerTwist_RotatesAroundVerticalAxis()
+        {
+            var chair = PlaceAt("modern-chair", new Vector3(0.3f, 0f, 0.3f));
+            var startYaw = chair.transform.eulerAngles.y;
+            var startUp = chair.transform.up;
+            var center = ScreenOf(chair.transform.position);
+            var offset = new Vector2(80f, 0f);
+            Assert.IsTrue(m_Interaction.OnTwoFingerBegin(center - offset, center + offset));
+            var twisted = (Vector2)(Quaternion.Euler(0f, 0f, 30f) * offset);
+            m_Interaction.OnTwoFingerUpdate(center - twisted, center + twisted);
+            m_Interaction.OnTwoFingerEnd();
+            Assert.AreEqual(30f, Mathf.Abs(Mathf.DeltaAngle(startYaw, chair.transform.eulerAngles.y)), 0.1f);
+            Assert.Greater(Vector3.Dot(startUp, chair.transform.up), 0.9999f, "Twist must not tilt the furniture");
+            Assert.AreEqual(1f, chair.transform.localScale.x, 1e-3f, "Pure twist keeps the size");
+        }
+
         [UnityTest]
         public IEnumerator Delete_RemovesItemAndClearsSelection()
         {
