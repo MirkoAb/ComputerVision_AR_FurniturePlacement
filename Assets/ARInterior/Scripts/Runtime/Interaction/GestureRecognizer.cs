@@ -53,6 +53,7 @@ namespace ARInterior.Interaction
         Vector2 m_PrimaryStart;
         float m_PrimaryStartTime;
         bool m_Dirty;
+        bool m_TwoFingerStartedThisFrame;
 
         public GestureRecognizer(ISceneGestureHandler handler, Func<Vector2, bool> isOverUI)
         {
@@ -69,6 +70,7 @@ namespace ARInterior.Interaction
         public void Process(IReadOnlyList<PointerSample> samples, float time)
         {
             m_Dirty = false;
+            m_TwoFingerStartedThisFrame = false;
             m_SeenThisFrame.Clear();
 
             for (var i = 0; i < samples.Count; i++)
@@ -227,6 +229,8 @@ namespace ARInterior.Interaction
             if (m_Handler.OnTwoFingerBegin(m_ScenePointers[m_PrimaryId], m_ScenePointers[m_SecondaryId]))
             {
                 m_State = State.TwoFinger;
+                // The pinch starts from this frame's positions; updates begin next frame regardless of sample order.
+                m_TwoFingerStartedThisFrame = true;
             }
             else
             {
@@ -261,7 +265,7 @@ namespace ARInterior.Interaction
 
         void FlushContinuousUpdate()
         {
-            if (!m_Dirty)
+            if (!m_Dirty || m_TwoFingerStartedThisFrame)
                 return;
             m_Dirty = false;
 

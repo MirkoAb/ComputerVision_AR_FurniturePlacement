@@ -1,3 +1,4 @@
+using System.Collections;
 using ARInterior.Core;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
@@ -27,6 +28,16 @@ namespace ARInterior.AR
             ARSession.stateChanged += OnSessionStateChanged;
             if (m_PlaneManager != null)
                 m_PlaneManager.trackablesChanged.AddListener(OnPlanesChanged);
+            Evaluate();
+        }
+
+        IEnumerator Start()
+        {
+            // ARSession only checks availability when an XR subsystem exists. Without one (Editor, devices
+            // without ARCore) the state would stay None forever, so trigger the check explicitly; it resolves
+            // to Unsupported and the HUD can offer the demo scene.
+            if (ARSession.state == ARSessionState.None)
+                yield return ARSession.CheckAvailability();
             Evaluate();
         }
 
