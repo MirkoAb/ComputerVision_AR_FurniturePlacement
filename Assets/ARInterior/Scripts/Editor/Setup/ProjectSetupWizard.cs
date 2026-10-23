@@ -27,7 +27,7 @@ namespace ARInterior.EditorTools.Setup
                 return;
             }
 
-            AssetDatabase.ImportPackage(FindTmpEssentialsPackage(), false);
+            UnityEditor.AssetPackage.Package.Import(FindTmpEssentialsPackage(), false);
         }
 
         [MenuItem("AR Interior/2. Run Full Setup", priority = 1)]
@@ -76,7 +76,7 @@ namespace ARInterior.EditorTools.Setup
                 Debug.LogError($"[ARInterior] Importing '{name}' failed: {error}");
                 EditorApplication.Exit(1);
             };
-            AssetDatabase.ImportPackage(FindTmpEssentialsPackage(), false);
+            UnityEditor.AssetPackage.Package.Import(FindTmpEssentialsPackage(), false);
         }
 
         /// <summary>Batch entry: runs the full setup and validation; exit code 0 only when validation passes.</summary>

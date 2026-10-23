@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b4312182caf0498fbb3a689fe4ed269, type: 3}
+  m_Name: Sofa
+  m_EditorClassIdentifier: ARInterior.Runtime::ARInterior.Furniture.FurnitureDefinition
+  m_Id: sofa
+  m_DisplayName: Sofa
+  m_Description: Three-seat sofa with removable cushions.
+  m_Prefab: {fileID: 7799542972814855331, guid: d46532dd8f2a64879ba06244859f470e, type: 3}
+  m_Thumbnail: {fileID: 21300000, guid: 278414229b4e240a6aed48d2dd79ef12, type: 3}
+  m_Dimensions: {x: 2, y: 0.85, z: 0.9}

@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b4312182caf0498fbb3a689fe4ed269, type: 3}
+  m_Name: ModernChair
+  m_EditorClassIdentifier: ARInterior.Runtime::ARInterior.Furniture.FurnitureDefinition
+  m_Id: modern-chair
+  m_DisplayName: Modern Chair
+  m_Description: Upholstered dining chair with splayed oak legs.
+  m_Prefab: {fileID: 368246051971693042, guid: 5699d085fcd40446397cd9373a73ea14, type: 3}
+  m_Thumbnail: {fileID: 21300000, guid: 3387cb4a626cb41b8979627aa2b4d738, type: 3}
+  m_Dimensions: {x: 0.48, y: 0.82, z: 0.52}

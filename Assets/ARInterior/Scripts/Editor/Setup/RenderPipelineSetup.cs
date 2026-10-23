@@ -41,7 +41,6 @@ namespace ARInterior.EditorTools.Setup
             asset.msaaSampleCount = 4;
             asset.renderScale = 1f;
             asset.shadowDistance = 8f;
-            asset.supportsMainLightShadows = true;
             EditorUtility.SetDirty(asset);
 
             GraphicsSettings.defaultRenderPipeline = asset;

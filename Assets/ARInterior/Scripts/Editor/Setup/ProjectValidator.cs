@@ -263,7 +263,7 @@ namespace ARInterior.EditorTools.Setup
 
             void RequireOne<T>() where T : Component
             {
-                var count = UnityEngine.Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+                var count = UnityEngine.Object.FindObjectsByType<T>(FindObjectsInactive.Include).Length;
                 if (count != 1)
                     problems.Add($"{name}: expected exactly one {typeof(T).Name}, found {count}");
             }
@@ -286,7 +286,7 @@ namespace ARInterior.EditorTools.Setup
                 RequireOne<ARCameraBackground>();
                 RequireOne<ARPlaneSurfaceProvider>();
                 RequireOne<ARSessionStatusProvider>();
-                var planeManager = UnityEngine.Object.FindFirstObjectByType<ARPlaneManager>(FindObjectsInactive.Include);
+                var planeManager = UnityEngine.Object.FindAnyObjectByType<ARPlaneManager>(FindObjectsInactive.Include);
                 if (planeManager != null && planeManager.planePrefab == null)
                     problems.Add($"{name}: ARPlaneManager has no plane prefab");
             }
@@ -297,7 +297,7 @@ namespace ARInterior.EditorTools.Setup
             }
 
             // Every serialized object reference on project components must be assigned.
-            foreach (var behaviour in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (var behaviour in UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include))
             {
                 if (behaviour == null || behaviour.GetType().Namespace == null || !behaviour.GetType().Namespace.StartsWith("ARInterior"))
                     continue;
@@ -313,7 +313,7 @@ namespace ARInterior.EditorTools.Setup
             }
 
             // No decorative buttons: every Button must be one the HUD binds.
-            var hud = UnityEngine.Object.FindFirstObjectByType<ARInteriorHUD>(FindObjectsInactive.Include);
+            var hud = UnityEngine.Object.FindAnyObjectByType<ARInteriorHUD>(FindObjectsInactive.Include);
             if (hud != null)
             {
                 var referenced = new HashSet<Button>();

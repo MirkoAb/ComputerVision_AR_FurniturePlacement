@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b4312182caf0498fbb3a689fe4ed269, type: 3}
+  m_Name: Bookshelf
+  m_EditorClassIdentifier: ARInterior.Runtime::ARInterior.Furniture.FurnitureDefinition
+  m_Id: bookshelf
+  m_DisplayName: Bookshelf
+  m_Description: Oak bookcase with four shelves and books.
+  m_Prefab: {fileID: 4924147553858197815, guid: c4e0dc484646c417e95351def3a57d06, type: 3}
+  m_Thumbnail: {fileID: 21300000, guid: 72d5eb5501d60453c9b8bf8dcd360623, type: 3}
+  m_Dimensions: {x: 0.8, y: 1.8, z: 0.3}

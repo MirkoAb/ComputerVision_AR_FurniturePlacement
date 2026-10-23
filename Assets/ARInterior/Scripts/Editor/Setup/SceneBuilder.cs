@@ -119,8 +119,13 @@ namespace ARInterior.EditorTools.Setup
             var selection = app.AddComponent<SelectionManager>();
             SerializedFields.Set(selection, "m_Outline", outline);
 
+            // NewScene unloads unreferenced assets, so reload the catalogue instead of reusing a stale handle.
+            var catalog = AssetDatabase.LoadAssetAtPath<FurnitureCatalog>(SetupPaths.Catalog);
+            if (catalog == null)
+                throw new System.InvalidOperationException($"Furniture catalogue not found at {SetupPaths.Catalog}.");
+
             var placement = app.AddComponent<PlacementController>();
-            SerializedFields.Set(placement, "m_Catalog", context.Catalog);
+            SerializedFields.Set(placement, "m_Catalog", catalog);
             SerializedFields.Set(placement, "m_SurfaceProvider", surfaces);
             SerializedFields.Set(placement, "m_Camera", camera);
 
@@ -141,7 +146,7 @@ namespace ARInterior.EditorTools.Setup
 
             var eventSystem = UIBuilder.CreateEventSystem();
             SerializedFields.Set(router, "m_EventSystem", eventSystem);
-            UIBuilder.Build(context.UIStyle, interaction, context.Catalog, alternateScene, alternateLabel);
+            UIBuilder.Build(context.UIStyle, interaction, catalog, alternateScene, alternateLabel);
         }
 
         static Camera CreateARCamera(Transform parent)

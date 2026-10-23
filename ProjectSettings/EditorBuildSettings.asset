@@ -4,5 +4,13 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
-  m_configObjects: {}
+  m_Scenes:
+  - enabled: 1
+    path: Assets/ARInterior/Scenes/MainARScene.unity
+    guid: 133859b4ab064413181d6e4e9938dd08
+  - enabled: 1
+    path: Assets/ARInterior/Scenes/DemoScene.unity
+    guid: 39e4780bf075c4c7e913c40fda0af8ac
+  m_configObjects:
+    UnityEditor.XR.ARCore.ARCoreSettings: {fileID: 11400000, guid: 810bc87d3ade842d4a510194576b7c11, type: 2}
+    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 31715d6b277ac4333a78b82ad07e5247, type: 2}
