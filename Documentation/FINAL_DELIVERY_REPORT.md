@@ -55,7 +55,7 @@ Device-level behaviour is never marked PASSED: no ARCore phone was available.
 | 34 | Android build settings + APK only if real | PASSED | `Builds/Android/ARInteriorDesign.apk` 35 441 428 bytes, verified with aapt2/apksigner |
 | 35 | Physical device test | NOT RUN | no device |
 | 36 | Documentation set | DONE | README, Documentation/*, CHANGELOG |
-| 37 | ZIP only after checking contents | DONE | `Delivery/ARInteriorDesign_Source.zip` from `git archive` of the delivery commit; contents listed and checked (no Library/Builds/intermediates) |
+| 37 | ZIP only after checking contents | DONE | `Delivery/ARInteriorDesign_Source.zip` from `git archive` of the delivery commit; contents listed and checked (no Library/Builds/intermediates); a clean extraction compiles and passes the validator |
 
 ## CLAUDE.md final checklist
 

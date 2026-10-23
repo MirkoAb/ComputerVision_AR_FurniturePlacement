@@ -16,6 +16,7 @@ Statuses: **PASSED** = executed and passed, **FAILED** = executed and failed, **
 | Screenshot capture (opt-in) | PASSED | 2 / 2, images in `Documentation/Screenshots` |
 | Android APK build (IL2CPP, ARM64) | PASSED | `Build Finished, Result: Success`; `Builds/Android/ARInteriorDesign.apk`, 35 441 428 bytes, SHA-256 `d8827d9f407f82053907aa592e30fc9e004c16c39b210a70f27345f94d28b9e2` |
 | APK inspection (`aapt2`, `apksigner`) | PASSED | package `com.university.arinteriordesign`, minSdk 26, targetSdk 36, `arm64-v8a`, `libUnityARCore.so` present, v2 signature (debug certificate) |
+| Source ZIP extracted into a clean folder → open, compile, validate | PASSED | exit 0, “Validation PASSED” (all `.meta` files and references resolve) |
 | Install / run on a physical ARCore device | **NOT RUN** | no device connected (`adb devices` empty) |
 | Real ARCore plane detection, anchors, tracking loss | **NOT RUN** | requires a device |
 | Outline on a mobile GPU (GLES3) | **NOT RUN** | verified only in Editor (Metal) renders |
