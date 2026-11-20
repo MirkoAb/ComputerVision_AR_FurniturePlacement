@@ -45,10 +45,11 @@ Assemblies: `ARInterior.Runtime`, `ARInterior.Editor`, `ARInterior.Tests.EditMod
 All required features from `CLAUDE.md` §3: AR session and plane visualisation; raycast placement (one anchor per item,
 duplicate guards, 25-item limit); tracking-loss handling and guidance; selection with runtime URP outline;
 move (floor / axis / gizmo); rotate (per axis, snap); scale (drag / pinch, min–max, reset); two-finger twist; delete;
-mobile HUD with catalogue and status; safe area; Demo scene with orbit camera; idempotent setup wizard, validator, APK builder.
+mobile HUD with catalogue and status; safe area; real-world (hand) occlusion via ARCore environment depth (v1.1, device-untested); Demo scene with orbit camera; idempotent setup wizard, validator, APK builder.
 
 ## 6. Current State
-Version 1.0.0 (2026-10-23), delivered; working tree clean. Tests: 68 EditMode + 21 PlayMode PASSED; setup validation
+Version 1.0.0 (2026-10-23) delivered; 1.1.0 in progress: hand occlusion added in `SceneBuilder` + validator —
+scenes must be regenerated (wizard) and tests re-run in Unity (NOT RUN yet). Tests: 68 EditMode + 21 PlayMode PASSED; setup validation
 PASSED; APK built (~35 MB). On-device testing: **NOT RUN**.
 
 ## 7. Known Issues
@@ -58,6 +59,7 @@ PASSED; APK built (~35 MB). On-device testing: **NOT RUN**.
 - Horizontal-up planes only; no persistence; no item–item collision; X/Z rotation can tilt items.
 - Outline assumes one sub-mesh per renderer (enforced by validator).
 - Demo orbit/zoom is mouse-only. INTERNET permission auto-added by Unity. Debug keystore only.
+- Occlusion is depth-based (hard edges, depth noise near surfaces, Depth-API devices only); gizmo is not occluded.
 - `InteractionController.cs` is the largest file (553 lines) — split if it grows further.
 
 ## 8. Development Guidelines
@@ -66,6 +68,8 @@ PASSED; APK built (~35 MB). On-device testing: **NOT RUN**.
 - All furniture transform changes go through `TransformController` (`TryBegin/End/Cancel`).
 - New AR/Demo behaviour: extend `SurfaceProvider` / `ExperienceStatusProvider` in both implementations.
 - New furniture: `FurnitureFactory` + `FurnitureAssetBuilder`; one sub-mesh per renderer; metres, floor pivot.
+- Occlusion is global (camera `AROcclusionManager` + depth buffer): new models need no setup, but their materials
+  must write/test depth (opaque or alpha-clip; validator enforces). Do not add `ZTest Always` to furniture materials.
 - Every UI control must be wired to real functionality (HUD records `BoundButtons`; tests check it).
 - Pure logic → `Core` + EditMode tests; scene flows → PlayMode tests.
 - After changes: wizard → `ProjectValidator` → EditMode + PlayMode tests; report PASSED / FAILED / NOT RUN honestly.

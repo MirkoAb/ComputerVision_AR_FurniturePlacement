@@ -21,6 +21,8 @@ Statuses: **PASSED** = executed and passed, **FAILED** = executed and failed, **
 | Real ARCore plane detection, anchors, tracking loss | **NOT RUN** | requires a device |
 | Outline on a mobile GPU (GLES3) | **NOT RUN** | verified only in Editor (Metal) renders |
 | Performance / frame rate on device | **NOT RUN** | requires a device |
+| v1.1 hand occlusion: compile, setup wizard, validator, EditMode/PlayMode re-run | **NOT RUN** | Unity Editor not reachable from the session that made the change; run *AR Interior → 2. Run Full Setup*, then the Test Runner |
+| v1.1 hand occlusion on a Depth-API device (hand hides covered part, reappears, no flicker) | **NOT RUN** | requires a device |
 
 ## How to reproduce
 

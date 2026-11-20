@@ -44,6 +44,18 @@
     it, run *AR Interior → 2. Run Full Setup* first.
 17. Screenshot capture tests are opt-in (`-captureScreenshots`) and report as *skipped* otherwise.
 
+## Real-world (hand) occlusion
+
+18. **NOT RUN on a device** — occlusion depends on live ARCore depth; Editor and Demo scene cannot exercise it.
+    Unity compilation/tests for this change were not re-run in the session that added it (see TEST_REPORT).
+19. Requires a device that supports the ARCore Depth API; elsewhere virtual objects render over the camera as before.
+20. Depth-based, not segmentation-based: edges are hard (per-pixel depth test) and follow the resolution/noise of
+    ARCore's depth map; fast hand motion can show slight lag or ragged edges. Soft occlusion
+    (`ARShaderOcclusion` + `XR_SOFT_OCCLUSION`) would require custom shaders on every material and was not used.
+21. Where virtual geometry touches a real surface (furniture feet on the floor, plane grid), depth noise may hide
+    or flicker small parts very close to that surface.
+22. The move gizmo is drawn with `ZTest Always` and is therefore not occluded (deliberate tool overlay).
+
 ## Unresolved defects
 
 None known at delivery time. Defects found and fixed during development are listed in

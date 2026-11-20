@@ -118,6 +118,8 @@ namespace ARInterior.EditorTools.Setup
 
                 if (r.sharedMaterials.Length == 0 || r.sharedMaterials.Any(m => m == null))
                     problems.Add($"{id}/{r.name}: missing material");
+                else if (r.sharedMaterials.Any(m => m.renderQueue > (int)RenderQueue.GeometryLast))
+                    problems.Add($"{id}/{r.name}: materials must be opaque or alpha-tested (queue <= {(int)RenderQueue.GeometryLast}) so AR depth occlusion can hide them behind real objects");
                 var filter = r.GetComponent<MeshFilter>();
                 if (filter == null || filter.sharedMesh == null || filter.sharedMesh.vertexCount == 0)
                 {
@@ -284,6 +286,15 @@ namespace ARInterior.EditorTools.Setup
                 RequireOne<ARRaycastManager>();
                 RequireOne<ARAnchorManager>();
                 RequireOne<ARCameraBackground>();
+                RequireOne<AROcclusionManager>();
+                var occlusion = UnityEngine.Object.FindAnyObjectByType<AROcclusionManager>(FindObjectsInactive.Include);
+                if (occlusion != null)
+                {
+                    if (occlusion.GetComponent<ARCameraBackground>() == null)
+                        problems.Add($"{name}: AROcclusionManager must be on the AR camera next to ARCameraBackground");
+                    if (!occlusion.enabled || occlusion.requestedEnvironmentDepthMode == UnityEngine.XR.ARSubsystems.EnvironmentDepthMode.Disabled)
+                        problems.Add($"{name}: AROcclusionManager must be enabled with environment depth requested");
+                }
                 RequireOne<ARPlaneSurfaceProvider>();
                 RequireOne<ARSessionStatusProvider>();
                 var planeManager = UnityEngine.Object.FindAnyObjectByType<ARPlaneManager>(FindObjectsInactive.Include);

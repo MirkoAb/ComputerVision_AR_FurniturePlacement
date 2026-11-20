@@ -56,6 +56,9 @@ This keeps the Editor demo mode on exactly the same interaction code as the AR m
   removed (`TryRemoveAnchor`) before a new one is created, and in-flight async requests are versioned so a
   late result for a moved/deleted item is discarded.
 
+* **AROcclusionManager** (AR Foundation, on the AR camera) — environment depth `Best` + temporal smoothing,
+  `PreferEnvironmentOcclusion`. See *Real-world occlusion* below. No project script; configured by `SceneBuilder`.
+
 ### Demo (`Scripts/Runtime/Demo`)
 * **PhysicsSurfaceProvider** — `Physics.Raycast` against the *DemoSurface* layer (floor and rug), accepts only
   upward-facing hits.
@@ -143,6 +146,23 @@ Two passes appended as extra materials (each furniture renderer has exactly one 
 Result: a clean outer silhouette line of constant width, without interior part lines, occluded correctly
 by other objects. It is pure URP HLSL (no Editor-only API) and is included in the Android build because the
 materials are referenced by the scenes. Verified in rendered screenshots (Editor, Metal) and by tests.
+
+## Real-world occlusion (hands, people, real objects)
+
+* ARCore has no hand/human segmentation in AR Foundation (that is ARKit-only), so occlusion uses the
+  **ARCore Depth API** (environment depth).
+* `AROcclusionManager` sits on the same camera as `ARCameraBackground`. When depth is available, ARCore's
+  background shader (`ARCORE_ENVIRONMENT_DEPTH_ENABLED`) writes the real-world depth of every camera pixel into
+  the depth buffer before opaques. Any virtual geometry that is farther than the real surface fails the depth test,
+  so a hand in front of furniture hides exactly the covered part.
+* **Universal by design:** occlusion is a camera/depth-buffer property, not a per-object one. Every renderer with a
+  depth-testing material (all URP opaque/alpha-clip materials) is occluded automatically — no component, layer or
+  registration per model. `ProjectValidator` requires furniture materials to be in the opaque/alpha-test queues
+  (≤ 2500) so new models cannot silently opt out.
+* The selection outline (`ZTest LEqual`) is occluded together with its object; the move gizmo (`ZTest Always`)
+  intentionally stays visible as a tool overlay.
+* Devices without Depth API support (`ARCoreSettings.depth = Optional`): the manager's requests are ignored and
+  rendering is unchanged.
 
 ## Transform tools
 

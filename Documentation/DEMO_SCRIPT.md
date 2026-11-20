@@ -17,5 +17,9 @@ textured floor or rug. Laptop with Unity open on `DemoScene` as a backup (and fo
 | 4:00–4:30 | Cover the camera briefly. | “On tracking loss the app blocks editing, cancels the gesture and explains what to do; furniture stays anchored.” |
 | 4:30–5:00 | Tap **Demo** (or show the laptop). | “The same code runs in a virtual room for the Editor and phones without ARCore. 68 EditMode and 21 PlayMode tests cover the logic, assets and scenes.” |
 
+**Optional (+20 s, phone with ARCore Depth API):** after placing the sofa, move your hand between the phone and
+the sofa — “Real-world depth from ARCore is written into the depth buffer, so my hand hides exactly the part of the
+model it covers; this works for every model automatically.”
+
 **Fallback if AR misbehaves:** switch to the laptop running `DemoScene` and perform steps 0:50–4:00 with the
 mouse (left = finger, right-drag = orbit). Mention that device testing is listed as a known limitation.

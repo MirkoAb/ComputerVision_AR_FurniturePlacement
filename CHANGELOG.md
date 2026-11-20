@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 — unreleased
+
+### Added
+- Real-world (hand) occlusion via ARCore environment depth: `AROcclusionManager` on the AR camera
+  (Best, temporal smoothing, prefer environment occlusion), configured by `SceneBuilder`. Applies to every
+  depth-tested object; no per-model setup.
+- `ProjectValidator`: MainARScene must have one enabled `AROcclusionManager` next to `ARCameraBackground`;
+  furniture materials must be opaque/alpha-tested so they can be occluded.
+
 ## 1.0.0 — 2026-10-23
 
 ### Added

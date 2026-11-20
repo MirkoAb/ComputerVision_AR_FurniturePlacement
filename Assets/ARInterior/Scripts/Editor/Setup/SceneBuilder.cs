@@ -152,7 +152,7 @@ namespace ARInterior.EditorTools.Setup
         static Camera CreateARCamera(Transform parent)
         {
             var cameraGo = new GameObject("Main Camera", typeof(Camera), typeof(UniversalAdditionalCameraData),
-                typeof(ARCameraManager), typeof(ARCameraBackground), typeof(TrackedPoseDriver));
+                typeof(ARCameraManager), typeof(ARCameraBackground), typeof(AROcclusionManager), typeof(TrackedPoseDriver));
             cameraGo.transform.SetParent(parent, false);
             cameraGo.tag = "MainCamera";
             var camera = cameraGo.GetComponent<Camera>();
@@ -160,6 +160,15 @@ namespace ARInterior.EditorTools.Setup
             camera.backgroundColor = Color.black;
             camera.nearClipPlane = 0.05f;
             camera.farClipPlane = 30f;
+
+            // Real-world occlusion (hands, people, real furniture): with environment depth enabled, ARCore's
+            // camera-background shader writes the measured depth into the depth buffer, so every depth-tested
+            // virtual object is hidden behind closer real surfaces. Works for all current and future models
+            // without per-object setup. Best mode + temporal smoothing give cleaner, more stable edges.
+            var occlusion = cameraGo.GetComponent<AROcclusionManager>();
+            occlusion.requestedEnvironmentDepthMode = EnvironmentDepthMode.Best;
+            occlusion.environmentDepthTemporalSmoothingRequested = true;
+            occlusion.requestedOcclusionPreferenceMode = OcclusionPreferenceMode.PreferEnvironmentOcclusion;
 
             // Same bindings as AR Foundation's "XR Origin (Mobile AR)" menu item.
             var trackedPoseDriver = cameraGo.GetComponent<TrackedPoseDriver>();
