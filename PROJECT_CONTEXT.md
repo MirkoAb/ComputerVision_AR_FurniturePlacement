@@ -1,0 +1,79 @@
+# PROJECT_CONTEXT — AR Interior Design
+
+> Session bootstrap file. Read this first, then open only the files relevant to the task.
+> Update after significant architecture/feature changes. Full details: `Documentation/ARCHITECTURE.md`,
+> `Documentation/KNOWN_LIMITATIONS.md`; rules: `CLAUDE.md`.
+
+## 1. Project Overview
+Android AR furniture-placement app (university demo). Scan room → detect horizontal planes → place 5 furniture
+models (Modern Chair, Dining Table, Sofa, Floor Lamp, Bookshelf) → select (outline #FFB000), move (floor drag or
+X/Y/Z gizmo), rotate (optional 15° snap), scale (clamped), delete. Editor Demo mode reuses the same interaction code.
+
+## 2. Tech Stack
+- Unity **6000.6.5f1** (not LTS), C#, URP 17.6.0, custom URP HLSL shaders.
+- AR Foundation 6.6.2, ARCore XR Plugin 6.6.2, XR Management 4.7.0.
+- Input System 1.20.1 (EnhancedTouch), uGUI + TextMeshPro 2.6.0, Unity Test Framework 1.8.0.
+- Android: arm64-v8a, minSdk 26, targetSdk 36, package `com.university.arinteriordesign`, debug keystore.
+- Git: 8 commits, last `6605f45`.
+
+## 3. Architecture
+Input pipeline: `TouchInputRouter` (UI raycast at touch-down → UI pointers ignored) → `GestureRecognizer`
+(tap/drag/two-finger state machine) → `InteractionController` (mode logic) → `TransformController`
+(**only** writer of furniture transforms, owner lock) / `PlacementController` / `SelectionManager` (+ `SelectionOutline`).
+
+Abstractions with two implementations each:
+- `SurfaceProvider` → `ARPlaneSurfaceProvider` (AR raycast + anchors) | `PhysicsSurfaceProvider` (Demo).
+- `ExperienceStatusProvider` → `ARSessionStatusProvider` | `DemoStatusProvider`.
+
+Both scenes share the same `AR Interior App` object; only the providers differ. `ARInteriorHUD` binds buttons at
+runtime and reacts to events.
+Assemblies: `ARInterior.Runtime`, `ARInterior.Editor`, `ARInterior.Tests.EditMode`, `ARInterior.Tests.PlayMode`.
+
+## 4. Project Structure
+- `Assets/ARInterior/Scripts/Runtime/` — `Core` (types, `ManipulationMath`, status, `GuidanceComposer`), `AR`, `Demo`,
+  `Furniture` (`FurnitureDefinition` / `FurnitureCatalog` ScriptableObjects, `PlacedFurniture`), `Interaction`,
+  `Rendering` (outline, axis gizmo), `UI`.
+- `Assets/ARInterior/Scripts/Editor/Setup/` — `ProjectSetupWizard` (orchestrator, batch entry points), `SceneBuilder`,
+  `UIBuilder`, `FurnitureAssetBuilder`, `MaterialLibrary`, `PlatformSetup`, `RenderPipelineSetup`, `ProjectValidator`,
+  `AndroidBuilder`.
+- `Assets/ARInterior/Scripts/Editor/Modeling/` — procedural meshes (`MeshBuilder`, `FurnitureFactory`), textures, icons, thumbnails.
+- `Assets/ARInterior/Scenes/` — `MainARScene`, `DemoScene` (generated). `Prefabs/Furniture/` — 5 prefabs.
+  `Tests/` — EditMode, PlayMode.
+- `Documentation/` — full doc set. `Builds/Android/`, `Delivery/` — APK (+ source ZIP in `Delivery/`).
+
+## 5. Implemented Features
+All required features from `CLAUDE.md` §3: AR session and plane visualisation; raycast placement (one anchor per item,
+duplicate guards, 25-item limit); tracking-loss handling and guidance; selection with runtime URP outline;
+move (floor / axis / gizmo); rotate (per axis, snap); scale (drag / pinch, min–max, reset); two-finger twist; delete;
+mobile HUD with catalogue and status; safe area; Demo scene with orbit camera; idempotent setup wizard, validator, APK builder.
+
+## 6. Current State
+Version 1.0.0 (2026-10-23), delivered; working tree clean. Tests: 68 EditMode + 21 PlayMode PASSED; setup validation
+PASSED; APK built (~35 MB). On-device testing: **NOT RUN**.
+
+## 7. Known Issues
+- Not tested on a physical ARCore device (planes, anchors, real touch, GLES3 outline, performance).
+- Project moved to `~/University_Projects/AR_Vr_project/AR_VR_Project` (colon removed from path); README/KNOWN_LIMITATIONS still mention the old colon path.
+- Unity version is not LTS (deviation from `CLAUDE.md`).
+- Horizontal-up planes only; no persistence; no item–item collision; X/Z rotation can tilt items.
+- Outline assumes one sub-mesh per renderer (enforced by validator).
+- Demo orbit/zoom is mouse-only. INTERNET permission auto-added by Unity. Debug keystore only.
+- `InteractionController.cs` is the largest file (553 lines) — split if it grows further.
+
+## 8. Development Guidelines
+- **Scenes and UI are generated**: re-running the wizard rebuilds both scenes. Add scene objects/UI via
+  `SceneBuilder` / `UIBuilder`, never by hand-editing scenes. Prefab GUIDs stay stable.
+- All furniture transform changes go through `TransformController` (`TryBegin/End/Cancel`).
+- New AR/Demo behaviour: extend `SurfaceProvider` / `ExperienceStatusProvider` in both implementations.
+- New furniture: `FurnitureFactory` + `FurnitureAssetBuilder`; one sub-mesh per renderer; metres, floor pivot.
+- Every UI control must be wired to real functionality (HUD records `BoundButtons`; tests check it).
+- Pure logic → `Core` + EditMode tests; scene flows → PlayMode tests.
+- After changes: wizard → `ProjectValidator` → EditMode + PlayMode tests; report PASSED / FAILED / NOT RUN honestly.
+- Update `CHANGELOG.md`, `TEST_REPORT.md`, `KNOWN_LIMITATIONS.md`, `ARCHITECTURE.md` when relevant;
+  Git checkpoint before risky changes.
+- No new dependencies or Android permissions without need; no TODOs, empty catches or fake implementations.
+
+## 9. Next Steps
+- Test the APK on a physical ARCore device; record results in `TEST_REPORT.md`.
+- Open the project from the new path in Unity and confirm it imports cleanly.
+- New features: to be defined by the user (candidates from limitations: persistence, wall placement, item collision).
