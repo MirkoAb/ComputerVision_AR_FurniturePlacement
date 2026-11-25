@@ -54,6 +54,15 @@ depth-tested against it. Conclusion: the rendering chain works; ARCore's (smooth
 map does not contain the close, moving hand (~25–40 cm). Next: "Depth at centre" readout + smoothing toggle to
 confirm on the device; static-object test C.
 
+### v1.2.0 second device test (user videos, 2026-11-25 17:32)
+
+- Test C (real chair in front of the virtual sofa): **PASSED** — the chair hides the sofa correctly; gizmo stays on top by design.
+- Test D, smoothing on: **FAILED** — the hand is not in the smoothed depth map.
+- Test D, smoothing off: **partial** — the hand occludes (blocky, 160×90), but raw depth noise near the floor punches
+  large holes into the sofa.
+- User also reports: model jitters/"swims" when the phone moves, and the lower edge flickers.
+Action: occlusion margin in the background shader (CHANGELOG), to be re-tested with smoothing on/off.
+
 ### v1.2.0 root-cause analysis (code inspection, 2026-11-25)
 
 **Occlusion.** Verified by reading the installed package sources and the 2026-11-23 build log: ARCore background

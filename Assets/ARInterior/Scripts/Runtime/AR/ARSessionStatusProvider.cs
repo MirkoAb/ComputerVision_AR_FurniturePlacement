@@ -32,6 +32,9 @@ namespace ARInterior.AR
 
         ARCameraManager m_CameraManager;
         bool m_OcclusionSubscribed;
+        [Tooltip("Push real-world depth back by the background material's margin before depth testing (see shader).")]
+        [SerializeField] bool m_UseOcclusionMargin = true;
+        static readonly int k_MarginScaleId = Shader.PropertyToID("_ARInteriorDepthMarginScale");
         float m_NextPoll;
         float m_NextDepthSample;
         bool m_HasTrackedBefore;
@@ -71,7 +74,15 @@ namespace ARInterior.AR
             if (m_CameraBackground == null && m_OcclusionManager != null)
                 m_CameraBackground = m_OcclusionManager.GetComponent<ARCameraBackground>();
             if (m_CameraBackground != null)
+            {
                 m_CameraManager = m_CameraBackground.GetComponent<ARCameraManager>();
+#if !UNITY_ANDROID
+                // The margin material is a copy of ARCore's background shader; other platforms use their own.
+                m_CameraBackground.useCustomMaterial = false;
+#endif
+            }
+
+            Shader.SetGlobalFloat(k_MarginScaleId, m_UseOcclusionMargin ? 1f : 0f);
         }
 
         void OnEnable()
@@ -352,6 +363,16 @@ namespace ARInterior.AR
             builder.Append("Background: ")
                 .Append(m_CameraBackground != null ? m_CameraBackground.currentRenderingMode.ToString() : "missing")
                 .Append(inputs.BackgroundAppliesKeywords ? " · depth keyword applied" : " · depth keyword NOT applied").Append('\n');
+            builder.Append("Margin: ");
+            var backgroundMaterial = m_CameraBackground != null && m_CameraBackground.useCustomMaterial ? m_CameraBackground.customMaterial : null;
+            if (backgroundMaterial == null || !backgroundMaterial.HasProperty("_OcclusionMargin"))
+                builder.Append("n/a (platform background)");
+            else if (!m_UseOcclusionMargin)
+                builder.Append("off");
+            else
+                builder.Append(Mathf.RoundToInt(backgroundMaterial.GetFloat("_OcclusionMargin") * 100f)).Append(" cm + ")
+                    .Append(Mathf.RoundToInt(backgroundMaterial.GetFloat("_OcclusionMarginRelative") * 100f)).Append("% of distance");
+            builder.Append('\n');
             builder.Append("Occlusion: ").Append(m_LastDepth.ToString());
             var label = OcclusionEvaluator.Label(m_LastDepth);
             if (label.Length > 0)
@@ -360,6 +381,15 @@ namespace ARInterior.AR
         }
 
         public static string DescribeDepth(DepthState depth) => OcclusionEvaluator.Label(depth);
+
+        public override bool TryToggleOcclusionMargin(out bool enabled)
+        {
+            m_UseOcclusionMargin = !m_UseOcclusionMargin;
+            Shader.SetGlobalFloat(k_MarginScaleId, m_UseOcclusionMargin ? 1f : 0f);
+            enabled = m_UseOcclusionMargin;
+            Debug.Log($"[ARInterior] Occlusion margin: {enabled}", this);
+            return true;
+        }
 
         public override bool TryToggleDepthSmoothing(out bool enabled)
         {

@@ -41,6 +41,8 @@ namespace ARInterior.EditorTools.Setup
         public const string MaskShader = "ARInterior/SelectionStencilMask";
         public const string UnlitColorShader = "ARInterior/UnlitColor";
         public const string PlaneGridShader = "ARInterior/PlaneGrid";
+        public const string ARBackgroundShader = "ARInterior/ARCoreBackgroundOcclusionMargin";
+        public const string ARBackgroundMaterial = Materials + "/ARCoreBackgroundOcclusionMargin.mat";
         public const string LitShader = "Universal Render Pipeline/Lit";
 
         public const int FurnitureLayer = 8;

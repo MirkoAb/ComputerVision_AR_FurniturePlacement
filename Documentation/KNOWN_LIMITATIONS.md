@@ -76,6 +76,12 @@
     is most reliable at 0.5–5 m and for static surfaces. The ragged contact edge between furniture and floor is the
     same depth noise (160×90 depth, upscaled).
 
+31. Hand occlusion needs raw (unsmoothed) depth on this phone, and is blocky (160×90 depth upscaled, no edge
+    smoothing). The occlusion margin means a real object must be ~5 cm + 8 % of its distance in front of furniture
+    before it hides it (e.g. ~15 cm at 1.2 m); objects closer to the furniture than that do not occlude.
+32. `ARCoreBackgroundOcclusionMargin.shader` is a copy of the ARCore XR Plugin 6.6.2 background shader; re-copy it
+    when upgrading the ARCore package.
+
 ## Unresolved defects
 
 None known at delivery time. Defects found and fixed during development are listed in

@@ -53,6 +53,10 @@ namespace ARInterior.Tests
             Assert.IsNotNull(occlusion.GetComponent<UnityEngine.XR.ARFoundation.ARCameraBackground>(), "Depth reaches the depth buffer through the camera background");
             Assert.AreEqual(UnityEngine.XR.ARSubsystems.EnvironmentDepthMode.Best, occlusion.requestedEnvironmentDepthMode);
             Assert.AreEqual(Camera.main.gameObject, occlusion.gameObject);
+            var background = occlusion.GetComponent<UnityEngine.XR.ARFoundation.ARCameraBackground>();
+            Assert.IsTrue(background.useCustomMaterial);
+            Assert.AreEqual("ARInterior/ARCoreBackgroundOcclusionMargin", background.customMaterial.shader.name);
+            Assert.AreEqual(1f, Shader.GetGlobalFloat("_ARInteriorDepthMarginScale"), "Margin is enabled by default");
 
             var status = Object.FindAnyObjectByType<ARInterior.AR.ARSessionStatusProvider>();
             Assert.IsNotNull(status);

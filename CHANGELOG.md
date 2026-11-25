@@ -35,6 +35,12 @@
   diagnostics toggle (Demo PlayMode); occlusion configuration + “never Active without depth” (MainARScene PlayMode).
 - `Documentation/DEVICE_TEST_CHECKLIST.md` (Galaxy S25 Ultra, tests A–H).
 
+- **Occlusion margin** (fixes "holes" and the ragged edge where furniture touches the floor): the AR camera background
+  now uses `ARInterior/ARCoreBackgroundOcclusionMargin`, a copy of ARCore's background shader that pushes real-world
+  depth back by 5 cm + 8 % of the distance before the depth test. A real surface must be clearly in front of furniture
+  to hide it; hands and objects well in front still occlude. Global switch `_ARInteriorDepthMarginScale` (on by
+  default), "Margin: on/off" button in diagnostics, validator check. ARCore only; other platforms keep their own
+  background material.
 - Diagnostics: depth at the screen centre and nearest sampled depth (point the centre at a hand to see whether
   ARCore's depth map contains it); "Smoothing: on/off" button to A/B test temporal smoothing at runtime.
   Depth sampled every 0.5 s.

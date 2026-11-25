@@ -33,6 +33,7 @@ namespace ARInterior.UI
         [SerializeField] GameObject m_DiagnosticsPanel;
         [SerializeField] TMP_Text m_DiagnosticsLabel;
         [SerializeField] HudButton m_DepthSmoothingButton;
+        [SerializeField] HudButton m_OcclusionMarginButton;
         [SerializeField, Range(0.1f, 2f)] float m_DiagnosticsRefreshInterval = 0.25f;
         [SerializeField] TMP_Text m_GuidanceLabel;
 
@@ -180,6 +181,7 @@ namespace ARInterior.UI
             Bind(m_SwitchSceneButton, SwitchScene);
             Bind(m_DiagnosticsButton, ToggleDiagnostics);
             Bind(m_DepthSmoothingButton, ToggleDepthSmoothing);
+            Bind(m_OcclusionMarginButton, ToggleOcclusionMargin);
             if (m_DiagnosticsPanel != null)
                 m_DiagnosticsPanel.SetActive(false);
 
@@ -245,6 +247,26 @@ namespace ARInterior.UI
             }
 
             m_Interaction.ShowMessage(enabled ? "Depth smoothing on (stable, slower)" : "Depth smoothing off (raw, faster, more holes)");
+            RefreshDiagnostics();
+        }
+
+        public void ToggleOcclusionMargin()
+        {
+            if (!m_IsValid)
+                return;
+            if (!m_Status.TryToggleOcclusionMargin(out var enabled))
+            {
+                m_Interaction.ShowMessage("The occlusion margin applies to AR mode only");
+                return;
+            }
+
+            if (m_OcclusionMarginButton != null)
+            {
+                m_OcclusionMarginButton.SetLabel(enabled ? "Margin: on" : "Margin: off");
+                m_OcclusionMarginButton.SetActive(!enabled);
+            }
+
+            m_Interaction.ShowMessage(enabled ? "Occlusion margin on (no floor holes)" : "Occlusion margin off (raw depth test)");
             RefreshDiagnostics();
         }
 

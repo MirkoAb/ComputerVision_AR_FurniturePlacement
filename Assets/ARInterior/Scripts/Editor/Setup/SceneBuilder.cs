@@ -170,6 +170,13 @@ namespace ARInterior.EditorTools.Setup
             occlusion.environmentDepthTemporalSmoothingRequested = true;
             occlusion.requestedOcclusionPreferenceMode = OcclusionPreferenceMode.PreferEnvironmentOcclusion;
 
+            // v1.2.0: ARCore background copy with an occlusion margin, so depth noise where furniture touches the
+            // floor does not punch holes into it. ARCore-only; ARSessionStatusProvider reverts to the platform
+            // material on other platforms.
+            var background = cameraGo.GetComponent<ARCameraBackground>();
+            background.useCustomMaterial = true;
+            background.customMaterial = MaterialLibrary.BuildARBackgroundMaterial();
+
             // Same bindings as AR Foundation's "XR Origin (Mobile AR)" menu item.
             var trackedPoseDriver = cameraGo.GetComponent<TrackedPoseDriver>();
             var positionAction = new InputAction("Position", binding: "<XRHMD>/centerEyePosition", expectedControlType: "Vector3");

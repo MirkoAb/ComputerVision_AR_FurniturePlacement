@@ -66,6 +66,13 @@ namespace ARInterior.Core
             builder.Append("State: ").Append(m_Current.State.ToString()).Append('\n');
         }
 
+        /// <summary>Toggles the depth-occlusion margin (AR only). Returns false when not supported.</summary>
+        public virtual bool TryToggleOcclusionMargin(out bool enabled)
+        {
+            enabled = false;
+            return false;
+        }
+
         /// <summary>Toggles temporal smoothing of the depth image (AR only). Returns false when not supported.</summary>
         public virtual bool TryToggleDepthSmoothing(out bool enabled)
         {

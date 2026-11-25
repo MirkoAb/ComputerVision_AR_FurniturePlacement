@@ -186,6 +186,20 @@ namespace ARInterior.EditorTools.Setup
             return material;
         }
 
+        /// <summary>
+        /// ARCore camera background with an occlusion margin (see the shader header). 5 cm + 8 % of the distance:
+        /// at 1.2 m a real surface must be ~15 cm in front of furniture to hide it, which suppresses floor-contact
+        /// noise, while a hand at 0.4–0.6 m is still far enough in front of furniture at 1 m or more.
+        /// </summary>
+        public static Material BuildARBackgroundMaterial()
+        {
+            var material = AssetUtility.LoadOrCreateMaterial(SetupPaths.ARBackgroundMaterial, RequireShader(SetupPaths.ARBackgroundShader));
+            material.SetFloat("_OcclusionMargin", 0.05f);
+            material.SetFloat("_OcclusionMarginRelative", 0.08f);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
         static Shader RequireShader(string name)
         {
             var shader = Shader.Find(name);

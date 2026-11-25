@@ -294,6 +294,11 @@ namespace ARInterior.EditorTools.Setup
                         problems.Add($"{name}: AROcclusionManager must be on the AR camera next to ARCameraBackground");
                     if (!occlusion.enabled || occlusion.requestedEnvironmentDepthMode == UnityEngine.XR.ARSubsystems.EnvironmentDepthMode.Disabled)
                         problems.Add($"{name}: AROcclusionManager must be enabled with environment depth requested");
+                    var background = occlusion.GetComponent<ARCameraBackground>();
+                    if (background != null && (!background.useCustomMaterial || background.customMaterial == null ||
+                                               background.customMaterial.shader == null ||
+                                               background.customMaterial.shader.name != SetupPaths.ARBackgroundShader))
+                        problems.Add($"{name}: ARCameraBackground must use the occlusion-margin material ({SetupPaths.ARBackgroundShader})");
                 }
                 RequireOne<ARPlaneSurfaceProvider>();
                 RequireOne<ARSessionStatusProvider>();
