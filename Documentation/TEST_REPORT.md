@@ -21,8 +21,10 @@ Statuses: **PASSED** = executed and passed, **FAILED** = executed and failed, **
 | Real ARCore plane detection, anchors, tracking loss | **NOT RUN** | requires a device |
 | Outline on a mobile GPU (GLES3) | **NOT RUN** | verified only in Editor (Metal) renders |
 | Performance / frame rate on device | **NOT RUN** | requires a device |
-| v1.1 hand occlusion: compile, setup wizard, validator, EditMode/PlayMode re-run | **NOT RUN** | Unity Editor not reachable from the session that made the change; run *AR Interior → 2. Run Full Setup*, then the Test Runner |
-| v1.1 hand occlusion on a Depth-API device (hand hides covered part, reappears, no flicker) | **NOT RUN** | requires a device |
+| v1.1 hand occlusion: setup wizard, validator, EditMode, PlayMode, APK (`Builds/ci/run_pipeline.command`, 2026-11-20) | PASSED | all steps exit 0; EditMode **68 / 68**, PlayMode **21** passed + 2 skipped by design; `MainARScene` has an enabled `AROcclusionManager` (Best, smoothing on); APK 35 442 980 bytes, SHA-256 `5543db73…59317e` |
+| v1.1 hand occlusion on a physical phone (2026-11-23, user test of that APK) | **FAILED** | furniture **and** the plane grid were drawn over the hand → no depth reached the depth buffer on that device; the furniture also drifted sideways and disappeared |
+| v1.1 fixes: depth state in the status pill, world anchors + re-anchoring on anchor removal, version 1.1.0 — compile, validator, EditMode (+5 new cases), PlayMode, APK | **NOT RUN** | changed after the 2026-11-20 run; re-run the pipeline |
+| v1.1 fixes on a physical phone (status shows `Depth on` / `No depth`; furniture stays in place) | **NOT RUN** | requires the user's device |
 
 ## How to reproduce
 

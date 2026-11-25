@@ -6,6 +6,21 @@ using UnityEngine.XR.ARSubsystems;
 
 namespace ARInterior.AR
 {
+    /// <summary>State of ARCore environment depth, which drives real-world (hand) occlusion.</summary>
+    public enum DepthState
+    {
+        /// <summary>No occlusion manager or the depth subsystem is not running yet; not shown.</summary>
+        Unknown = 0,
+        /// <summary>The occlusion manager is disabled.</summary>
+        Off = 1,
+        /// <summary>The device has no ARCore Depth API: virtual objects are always drawn over real ones.</summary>
+        Unsupported = 2,
+        /// <summary>Depth is requested but no depth image has arrived yet (move the phone to initialise it).</summary>
+        Starting = 3,
+        /// <summary>Depth images arrive and occlusion is active.</summary>
+        Active = 4
+    }
+
     /// <summary>
     /// Translates the AR session state, the not-tracking reason and the number of detected planes into
     /// the status pill text and scanning guidance. Polls at a low rate because the not-tracking reason
@@ -14,14 +29,22 @@ namespace ARInterior.AR
     public sealed class ARSessionStatusProvider : ExperienceStatusProvider
     {
         [SerializeField] ARPlaneManager m_PlaneManager;
+        [SerializeField] AROcclusionManager m_OcclusionManager;
         [SerializeField, Range(0.05f, 2f)] float m_PollInterval = 0.25f;
 
         float m_NextPoll;
         bool m_HasTrackedBefore;
+        DepthState m_LastDepth = DepthState.Unknown;
 
         public override bool IsDemo => false;
 
-        public void Configure(ARPlaneManager planeManager) => m_PlaneManager = planeManager;
+        public DepthState Depth => m_LastDepth;
+
+        public void Configure(ARPlaneManager planeManager, AROcclusionManager occlusionManager = null)
+        {
+            m_PlaneManager = planeManager;
+            m_OcclusionManager = occlusionManager;
+        }
 
         void OnEnable()
         {
@@ -66,12 +89,49 @@ namespace ARInterior.AR
             if (state == ARSessionState.SessionTracking)
                 m_HasTrackedBefore = true;
             var planes = m_PlaneManager != null ? m_PlaneManager.trackables.count : 0;
-            Publish(Describe(state, ARSession.notTrackingReason, planes, m_HasTrackedBefore));
+            var depth = EvaluateDepth();
+            if (depth != m_LastDepth)
+            {
+                // Logged so occlusion can be diagnosed on a device with `adb logcat -s Unity`.
+                Debug.Log($"[ARInterior] Environment depth: {m_LastDepth} -> {depth}", this);
+                m_LastDepth = depth;
+            }
+            Publish(Describe(state, ARSession.notTrackingReason, planes, m_HasTrackedBefore, depth));
+        }
+
+        DepthState EvaluateDepth()
+        {
+            if (m_OcclusionManager == null)
+                return DepthState.Unknown;
+            if (!m_OcclusionManager.isActiveAndEnabled)
+                return DepthState.Off;
+            var descriptor = m_OcclusionManager.descriptor;
+            if (descriptor == null)
+                return DepthState.Unknown;
+            if (descriptor.environmentDepthImageSupported == Supported.Unsupported)
+                return DepthState.Unsupported;
+            if (m_OcclusionManager.currentEnvironmentDepthMode == EnvironmentDepthMode.Disabled)
+                return DepthState.Starting;
+            return m_OcclusionManager.TryGetEnvironmentDepthTexture(out var texture) && texture != null
+                ? DepthState.Active
+                : DepthState.Starting;
+        }
+
+        public static string DescribeDepth(DepthState depth)
+        {
+            switch (depth)
+            {
+                case DepthState.Active: return "Depth on";
+                case DepthState.Starting: return "Depth…";
+                case DepthState.Unsupported: return "No depth";
+                case DepthState.Off: return "Depth off";
+                default: return string.Empty;
+            }
         }
 
         /// <summary>Pure mapping from AR Foundation state to user-facing status (unit tested).</summary>
         public static ExperienceStatus Describe(ARSessionState state, NotTrackingReason reason, int planeCount,
-            bool hasTrackedBefore)
+            bool hasTrackedBefore, DepthState depth = DepthState.Unknown)
         {
             switch (state)
             {
@@ -99,9 +159,13 @@ namespace ARInterior.AR
                         return new ExperienceStatus(ExperienceState.Scanning, "Scanning for surfaces",
                             "Point the camera at the floor and move the phone slowly from side to side",
                             planeCount);
-                    return new ExperienceStatus(ExperienceState.Ready,
-                        planeCount == 1 ? "Tracking · 1 surface" : $"Tracking · {planeCount} surfaces",
-                        string.Empty, planeCount);
+                    var surfaces = planeCount == 1 ? "1 surface" : $"{planeCount} surfaces";
+                    // The headline pill is narrow: with a depth state the "Tracking" prefix (already shown by
+                    // the green dot) gives way to the depth label.
+                    var headline = depth == DepthState.Unknown
+                        ? $"Tracking · {surfaces}"
+                        : $"{surfaces} · {DescribeDepth(depth)}";
+                    return new ExperienceStatus(ExperienceState.Ready, headline, string.Empty, planeCount);
                 default:
                     return new ExperienceStatus(ExperienceState.Initializing, "Starting AR…", string.Empty, planeCount);
             }

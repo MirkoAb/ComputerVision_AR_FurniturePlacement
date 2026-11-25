@@ -35,6 +35,24 @@ namespace ARInterior.Tests
             Assert.AreEqual("Tracking · 2 surfaces", status.Headline);
         }
 
+        [TestCase(DepthState.Active, "2 surfaces · Depth on")]
+        [TestCase(DepthState.Starting, "2 surfaces · Depth…")]
+        [TestCase(DepthState.Unsupported, "2 surfaces · No depth")]
+        [TestCase(DepthState.Off, "2 surfaces · Depth off")]
+        public void Describe_TrackingWithDepthState_ShowsDepth(DepthState depth, string expected)
+        {
+            var status = ARSessionStatusProvider.Describe(ARSessionState.SessionTracking, NotTrackingReason.None, 2, true, depth);
+            Assert.AreEqual(ExperienceState.Ready, status.State);
+            Assert.AreEqual(expected, status.Headline);
+        }
+
+        [Test]
+        public void Describe_UnknownDepth_KeepsTrackingHeadline()
+        {
+            var status = ARSessionStatusProvider.Describe(ARSessionState.SessionTracking, NotTrackingReason.None, 1, true, DepthState.Unknown);
+            Assert.AreEqual("Tracking · 1 surface", status.Headline);
+        }
+
         [Test]
         public void Describe_LostTracking_ExplainsReason()
         {

@@ -8,6 +8,15 @@
   depth-tested object; no per-model setup.
 - `ProjectValidator`: MainARScene must have one enabled `AROcclusionManager` next to `ARCameraBackground`;
   furniture materials must be opaque/alpha-tested so they can be occluded.
+- Depth state in the AR status pill (`N surfaces · Depth on / Depth… / No depth / Depth off`), computed by
+  `ARSessionStatusProvider` from the `AROcclusionManager` and logged to logcat on every change (`[ARInterior] Environment depth`).
+- Version 1.1.0 (bundle version code 2), so the new APK can be told apart from 1.0.0.
+
+### Fixed
+- Placed furniture disappeared or drifted: it was parented to a plane-attached anchor, which follows every
+  plane refinement and is removed (with its children) when ARCore merges planes. `ARPlaneSurfaceProvider`
+  now uses world anchors by default (`m_AttachAnchorsToPlanes` keeps the old behaviour as an option) and,
+  when the session removes an anchor, moves the item out first and re-anchors it in place.
 
 ## 1.0.0 — 2026-10-23
 

@@ -14,7 +14,7 @@ X/Y/Z gizmo), rotate (optional 15° snap), scale (clamped), delete. Editor Demo 
 - AR Foundation 6.6.2, ARCore XR Plugin 6.6.2, XR Management 4.7.0.
 - Input System 1.20.1 (EnhancedTouch), uGUI + TextMeshPro 2.6.0, Unity Test Framework 1.8.0.
 - Android: arm64-v8a, minSdk 26, targetSdk 36, package `com.university.arinteriordesign`, debug keystore.
-- Git: 8 commits, last `6605f45`.
+- Git: see `git log` (v1.1 work after `8805a9f`; checkpoint `e0c6613` = regenerated scenes).
 
 ## 3. Architecture
 Input pipeline: `TouchInputRouter` (UI raycast at touch-down → UI pointers ignored) → `GestureRecognizer`
@@ -48,12 +48,15 @@ move (floor / axis / gizmo); rotate (per axis, snap); scale (drag / pinch, min�
 mobile HUD with catalogue and status; safe area; real-world (hand) occlusion via ARCore environment depth (v1.1, device-untested); Demo scene with orbit camera; idempotent setup wizard, validator, APK builder.
 
 ## 6. Current State
-Version 1.0.0 (2026-10-23) delivered; 1.1.0 in progress: hand occlusion added in `SceneBuilder` + validator —
-scenes must be regenerated (wizard) and tests re-run in Unity (NOT RUN yet). Tests: 68 EditMode + 21 PlayMode PASSED; setup validation
-PASSED; APK built (~35 MB). On-device testing: **NOT RUN**.
+Version 1.0.0 (2026-10-23) delivered; 1.1.0 in progress.
+- Hand occlusion: implemented, compiled, automated checks PASSED (pipeline 2026-11-20); on the user's phone it **FAILED**
+  (furniture and plane grid drawn over the hand = no depth on that device/session).
+- 2026-11-23 fixes (depth state in status pill + logcat, world anchors with re-anchoring, version 1.1.0): implemented,
+  **not compiled/tested yet** — re-run `Builds/ci/run_pipeline.command`, then check the status pill on the phone.
+- Pipeline (`Builds/ci/run_pipeline.command`) must be started by the user in macOS Terminal; Claude's shell cannot reach Unity.
 
 ## 7. Known Issues
-- Not tested on a physical ARCore device (planes, anchors, real touch, GLES3 outline, performance).
+- On-device: app runs (planes, placement, UI seen on the user's phone); occlusion not working there; drift/disappearing fix untested.
 - Project moved to `~/University_Projects/AR_Vr_project/AR_VR_Project` (colon removed from path); README/KNOWN_LIMITATIONS still mention the old colon path.
 - Unity version is not LTS (deviation from `CLAUDE.md`).
 - Horizontal-up planes only; no persistence; no item–item collision; X/Z rotation can tilt items.

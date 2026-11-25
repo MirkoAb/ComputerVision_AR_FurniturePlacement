@@ -20,8 +20,12 @@ namespace ARInterior.AR
         [SerializeField] ARAnchorManager m_AnchorManager;
         [Tooltip("Attach placed furniture to AR anchors for stability. Disable to keep items in session space.")]
         [SerializeField] bool m_UseAnchors = true;
+        [Tooltip("Attach anchors to the detected plane. Plane anchors follow every plane refinement and are removed " +
+                 "together with merged planes, which makes furniture drift or disappear, so world anchors are the default.")]
+        [SerializeField] bool m_AttachAnchorsToPlanes;
 
         static readonly List<ARRaycastHit> s_Hits = new List<ARRaycastHit>();
+        static readonly List<PlacedFurniture> s_Orphaned = new List<PlacedFurniture>();
 
         readonly Dictionary<PlacedFurniture, ARAnchor> m_Anchors = new Dictionary<PlacedFurniture, ARAnchor>();
         readonly Dictionary<PlacedFurniture, int> m_RequestVersions = new Dictionary<PlacedFurniture, int>();
@@ -40,6 +44,49 @@ namespace ARInterior.AR
         {
             if (m_RaycastManager == null || m_PlaneManager == null)
                 Debug.LogError($"{nameof(ARPlaneSurfaceProvider)} on '{name}' needs an ARRaycastManager and an ARPlaneManager.", this);
+        }
+
+        void OnEnable()
+        {
+            if (m_AnchorManager != null)
+                m_AnchorManager.trackablesChanged.AddListener(OnAnchorsChanged);
+        }
+
+        void OnDisable()
+        {
+            if (m_AnchorManager != null)
+                m_AnchorManager.trackablesChanged.RemoveListener(OnAnchorsChanged);
+        }
+
+        // ARCore can remove an anchor on its own (e.g. a plane anchor when its plane is merged). AR Foundation then
+        // destroys the anchor GameObject together with its children, so move the furniture out first and re-anchor it.
+        void OnAnchorsChanged(ARTrackablesChangedEventArgs<ARAnchor> args)
+        {
+            if (args.removed.Count == 0 || m_Anchors.Count == 0)
+                return;
+
+            s_Orphaned.Clear();
+            foreach (var removed in args.removed)
+            {
+                foreach (var pair in m_Anchors)
+                {
+                    var anchor = pair.Value;
+                    if (anchor == removed.Value || (anchor != null && anchor.trackableId == removed.Key))
+                        s_Orphaned.Add(pair.Key);
+                }
+            }
+
+            foreach (var item in s_Orphaned)
+            {
+                m_Anchors.Remove(item);
+                if (item == null || item.IsBeingDestroyed)
+                    continue;
+                Debug.LogWarning($"AR anchor of '{item.name}' was removed by the AR session; re-anchoring it in place.", this);
+                DetachAnchor(item);
+                if (CanUseAnchors)
+                    RequestWorldAnchor(item);
+            }
+            s_Orphaned.Clear();
         }
 
         public override bool TryRaycast(Vector2 screenPosition, out SurfaceHit hit)
@@ -73,7 +120,7 @@ namespace ARInterior.AR
             if (!CanUseAnchors)
                 return;
 
-            if (surface is ARPlane plane && plane.trackingState != TrackingState.None)
+            if (m_AttachAnchorsToPlanes && surface is ARPlane plane && plane.trackingState != TrackingState.None)
             {
                 var pose = new Pose(item.transform.position, item.transform.rotation);
                 var anchor = m_AnchorManager.AttachAnchor(plane, pose);
