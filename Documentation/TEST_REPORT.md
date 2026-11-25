@@ -28,7 +28,7 @@ Statuses: **PASSED** = executed and passed, **FAILED** = executed and failed, **
 
 | v1.1.0 fixes (depth state, world anchors) — setup, validator, EditMode, PlayMode, APK (`run_pipeline.command`, 2026-11-23) | PASSED | logs in `Builds/ci`: 0 compile errors, validation passed, EditMode **73 / 73**, PlayMode **21** + 2 skipped by design, APK 35 446 160 bytes, SHA-256 `0f05f943…72cb6a` (backed up to `Builds/Archive/v1.1.0/`) |
 | v1.1.0 on a physical phone | **NOT RUN** | no device results reported for this APK |
-| **v1.2.0** — compile, setup, validator, EditMode (+30 new cases, expected 103), PlayMode (+4 new tests, expected 25 + 2 skipped), APK | **NOT RUN** | code written 2026-11-25; Claude's shell cannot run Unity — run `Builds/ci/run_pipeline.command` |
+| **v1.2.0** — compile, setup, validator, EditMode, PlayMode, APK (`run_pipeline.command`, run 3, 2026-11-25 16:42) | PASSED | 0 compile errors; validation passed; EditMode **103 / 103**; PlayMode **25** passed + 2 skipped by design; `Build Finished, Result: Success`, 0 errors; APK 35 467 972 bytes, SHA-256 `30adc260…755bde1`, arm64-v8a, ARCore libs present, manifest contains version name 1.2.0 |
 | **v1.2.0** on Galaxy S25 Ultra (checklist A–H) | **NOT RUN** | see [DEVICE_TEST_CHECKLIST.md](DEVICE_TEST_CHECKLIST.md) |
 
 ### v1.2.0 pipeline run 1 (2026-11-25 16:31)
@@ -37,13 +37,12 @@ Compile, setup and validator PASSED; EditMode **103 / 103** PASSED; PlayMode **F
 2 skipped by design), build skipped. Both failures: `NullReferenceException` in `AROcclusionManager.OnDisable →
 InvokeFrameReceivedDefault` (AR Foundation dereferences a null subsystem when a `frameReceived` listener exists).
 Fix: `ARSessionStatusProvider` subscribes only while an occlusion subsystem exists. All 4 new PlayMode tests passed.
-Re-run pending.
 
 ### v1.2.0 pipeline run 2 (2026-11-25 16:39)
 
 PlayMode **FAILED** 3 / 27 (22 passed): `NullReferenceException` in `ARCameraBackground.material`, read by
 `ARSessionStatusProvider.OnEnable` before the camera's `Awake` assigned its camera manager. Fix: the material is read
-only when `backgroundRenderingEnabled` (camera initialised and a frame received) and depth keywords exist. Re-run pending.
+only when `backgroundRenderingEnabled` (camera initialised and a frame received) and depth keywords exist. Run 3 PASSED.
 
 ### v1.2.0 root-cause analysis (code inspection, 2026-11-25)
 

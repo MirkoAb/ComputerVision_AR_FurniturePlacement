@@ -49,8 +49,8 @@ mobile HUD with catalogue and status; diagnostics panel (v1.2); safe area; real-
 
 ## 6. Current State
 Version 1.0.0 (2026-10-23) delivered; 1.1.0 built 2026-11-23 (pipeline PASSED, not device-tested; APK backed up in
-`Builds/Archive/v1.1.0/`). **1.2.0 (code 3) implemented 2026-11-25, not compiled/tested yet** — user must run
-`Builds/ci/run_pipeline.command`, then `Documentation/DEVICE_TEST_CHECKLIST.md` on the Galaxy S25 Ultra.
+`Builds/Archive/v1.1.0/`). **1.2.0 (code 3) built 2026-11-25: pipeline PASSED** (EditMode 103/103, PlayMode 25 + 2 skipped,
+APK `Builds/Android/ARInteriorDesign.apk`); device tests pending — `Documentation/DEVICE_TEST_CHECKLIST.md` (Galaxy S25 Ultra).
 - 1.2.0: drift fixes (drag distance limit 10 m, same-height surface preference, anchor-relative cancel restore,
   anchors only while tracking stable + retry policy), runtime-verified occlusion state (`OcclusionEvaluator`),
   diagnostics panel ("i" in status pill), +30 EditMode / +4 PlayMode tests.
@@ -85,6 +85,6 @@ Version 1.0.0 (2026-10-23) delivered; 1.1.0 built 2026-11-23 (pipeline PASSED, n
 - No new dependencies or Android permissions without need; no TODOs, empty catches or fake implementations.
 
 ## 9. Next Steps
-- Run the pipeline for 1.2.0; then device checklist A–H; record results in `TEST_REPORT.md`.
+- Device checklist A–H for 1.2.0; record results in `TEST_REPORT.md`; then copy the APK to `Delivery/`.
 - Open the project from the new path in Unity and confirm it imports cleanly.
 - New features: to be defined by the user (candidates from limitations: persistence, wall placement, item collision).
