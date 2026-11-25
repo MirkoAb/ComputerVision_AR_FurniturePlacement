@@ -39,6 +39,12 @@ InvokeFrameReceivedDefault` (AR Foundation dereferences a null subsystem when a 
 Fix: `ARSessionStatusProvider` subscribes only while an occlusion subsystem exists. All 4 new PlayMode tests passed.
 Re-run pending.
 
+### v1.2.0 pipeline run 2 (2026-11-25 16:39)
+
+PlayMode **FAILED** 3 / 27 (22 passed): `NullReferenceException` in `ARCameraBackground.material`, read by
+`ARSessionStatusProvider.OnEnable` before the camera's `Awake` assigned its camera manager. Fix: the material is read
+only when `backgroundRenderingEnabled` (camera initialised and a frame received) and depth keywords exist. Re-run pending.
+
 ### v1.2.0 root-cause analysis (code inspection, 2026-11-25)
 
 **Occlusion.** Verified by reading the installed package sources and the 2026-11-23 build log: ARCore background

@@ -282,13 +282,16 @@ namespace ARInterior.AR
             inputs.DepthModeEnabled = m_OcclusionManager.currentEnvironmentDepthMode != EnvironmentDepthMode.Disabled;
             inputs.FrameEnablesKeywords = m_FrameKeywords.Count > 0;
 
-            var material = m_CameraBackground != null ? m_CameraBackground.material : null;
-            var applied = material != null && m_FrameKeywords.Count > 0;
+            // ARCameraBackground.material dereferences its camera manager, which is only assigned in its Awake and is
+            // meaningless before a camera frame was rendered. backgroundRenderingEnabled covers both conditions.
+            var backgroundReady = m_CameraBackground != null && m_CameraBackground.isActiveAndEnabled &&
+                                  m_CameraBackground.backgroundRenderingEnabled;
+            var material = backgroundReady && m_FrameKeywords.Count > 0 ? m_CameraBackground.material : null;
+            var applied = material != null;
             for (var i = 0; applied && i < m_FrameKeywords.Count; i++)
                 applied = material.IsKeywordEnabled(m_FrameKeywords[i]);
             inputs.BackgroundAppliesKeywords = applied;
-            inputs.BackgroundRendering = m_CameraBackground != null && m_CameraBackground.isActiveAndEnabled &&
-                                         m_CameraBackground.backgroundRenderingEnabled &&
+            inputs.BackgroundRendering = backgroundReady &&
                                          m_CameraBackground.currentRenderingMode != XRCameraBackgroundRenderingMode.None;
             return inputs;
         }
