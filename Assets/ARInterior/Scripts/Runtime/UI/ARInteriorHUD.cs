@@ -28,6 +28,11 @@ namespace ARInterior.UI
         [SerializeField] Image m_StatusDot;
         [SerializeField] TMP_Text m_SelectionLabel;
         [SerializeField] GameObject m_GuidancePanel;
+        [Header("Diagnostics")]
+        [SerializeField] HudButton m_DiagnosticsButton;
+        [SerializeField] GameObject m_DiagnosticsPanel;
+        [SerializeField] TMP_Text m_DiagnosticsLabel;
+        [SerializeField, Range(0.1f, 2f)] float m_DiagnosticsRefreshInterval = 0.25f;
         [SerializeField] TMP_Text m_GuidanceLabel;
 
         [Header("Tools")]
@@ -63,6 +68,10 @@ namespace ARInterior.UI
         ExperienceStatusProvider m_Status;
         bool m_IsValid;
         bool m_GuidanceShowsMessage;
+        readonly System.Text.StringBuilder m_DiagnosticsText = new System.Text.StringBuilder(512);
+        float m_NextDiagnosticsRefresh;
+
+        public bool DiagnosticsVisible => m_DiagnosticsPanel != null && m_DiagnosticsPanel.activeSelf;
         bool m_IsLoadingScene;
 
         /// <summary>Every button that received a runtime listener from this HUD.</summary>
@@ -139,6 +148,8 @@ namespace ARInterior.UI
             // Only work done per frame: drop an expired feedback message from the banner.
             if (m_GuidanceShowsMessage && m_Interaction.ActiveMessage == null)
                 RefreshGuidance();
+            if (DiagnosticsVisible && Time.unscaledTime >= m_NextDiagnosticsRefresh)
+                RefreshDiagnostics();
         }
 
         // ------------------------------------------------------------------ binding
@@ -166,6 +177,9 @@ namespace ARInterior.UI
             Bind(m_SnapButton, () => m_Interaction.SetSnapRotation(!m_Interaction.SnapRotation));
             Bind(m_ResetScaleButton, m_Interaction.ResetSelectedScale);
             Bind(m_SwitchSceneButton, SwitchScene);
+            Bind(m_DiagnosticsButton, ToggleDiagnostics);
+            if (m_DiagnosticsPanel != null)
+                m_DiagnosticsPanel.SetActive(false);
 
             foreach (var item in m_CatalogItems)
             {
@@ -196,6 +210,34 @@ namespace ARInterior.UI
             m_Placement.Arm(definition);
             if (m_Placement.IsArmed && m_Selection.HasSelection)
                 m_Selection.Deselect();
+        }
+
+        /// <summary>Shows or hides the diagnostics panel (session, tracking, planes, anchors, depth, occlusion).</summary>
+        public void ToggleDiagnostics()
+        {
+            if (m_DiagnosticsPanel == null)
+                return;
+            var visible = !m_DiagnosticsPanel.activeSelf;
+            m_DiagnosticsPanel.SetActive(visible);
+            if (m_DiagnosticsButton != null)
+                m_DiagnosticsButton.SetActive(visible);
+            if (visible)
+                RefreshDiagnostics();
+        }
+
+        void RefreshDiagnostics()
+        {
+            m_NextDiagnosticsRefresh = Time.unscaledTime + m_DiagnosticsRefreshInterval;
+            if (m_DiagnosticsLabel == null || !m_IsValid)
+                return;
+            m_DiagnosticsText.Clear();
+            m_Status.AppendDiagnostics(m_DiagnosticsText);
+            var surfaces = m_Interaction.Surfaces;
+            if (surfaces != null)
+                surfaces.AppendDiagnostics(m_DiagnosticsText);
+            m_DiagnosticsText.Append("Placed items: ").Append(m_Placement.PlacedCount);
+            m_DiagnosticsText.Append(" · FPS ").Append(Mathf.RoundToInt(1f / Mathf.Max(Time.smoothDeltaTime, 1e-4f)));
+            m_DiagnosticsLabel.SetText(m_DiagnosticsText);
         }
 
         void SwitchScene()

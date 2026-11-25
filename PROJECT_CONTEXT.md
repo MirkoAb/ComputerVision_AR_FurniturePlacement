@@ -45,25 +45,29 @@ Assemblies: `ARInterior.Runtime`, `ARInterior.Editor`, `ARInterior.Tests.EditMod
 All required features from `CLAUDE.md` §3: AR session and plane visualisation; raycast placement (one anchor per item,
 duplicate guards, 25-item limit); tracking-loss handling and guidance; selection with runtime URP outline;
 move (floor / axis / gizmo); rotate (per axis, snap); scale (drag / pinch, min–max, reset); two-finger twist; delete;
-mobile HUD with catalogue and status; safe area; real-world (hand) occlusion via ARCore environment depth (v1.1, device-untested); Demo scene with orbit camera; idempotent setup wizard, validator, APK builder.
+mobile HUD with catalogue and status; diagnostics panel (v1.2); safe area; real-world (hand) occlusion via ARCore environment depth (v1.1, device-untested); Demo scene with orbit camera; idempotent setup wizard, validator, APK builder.
 
 ## 6. Current State
-Version 1.0.0 (2026-10-23) delivered; 1.1.0 in progress.
-- Hand occlusion: implemented, compiled, automated checks PASSED (pipeline 2026-11-20); on the user's phone it **FAILED**
-  (furniture and plane grid drawn over the hand = no depth on that device/session).
-- 2026-11-23 fixes (depth state in status pill + logcat, world anchors with re-anchoring, version 1.1.0): implemented,
-  **not compiled/tested yet** — re-run `Builds/ci/run_pipeline.command`, then check the status pill on the phone.
-- Pipeline (`Builds/ci/run_pipeline.command`) must be started by the user in macOS Terminal; Claude's shell cannot reach Unity.
+Version 1.0.0 (2026-10-23) delivered; 1.1.0 built 2026-11-23 (pipeline PASSED, not device-tested; APK backed up in
+`Builds/Archive/v1.1.0/`). **1.2.0 (code 3) implemented 2026-11-25, not compiled/tested yet** — user must run
+`Builds/ci/run_pipeline.command`, then `Documentation/DEVICE_TEST_CHECKLIST.md` on the Galaxy S25 Ultra.
+- 1.2.0: drift fixes (drag distance limit 10 m, same-height surface preference, anchor-relative cancel restore,
+  anchors only while tracking stable + retry policy), runtime-verified occlusion state (`OcclusionEvaluator`),
+  diagnostics panel ("i" in status pill), +30 EditMode / +4 PlayMode tests.
+- Occlusion device failure (1.1 test) root cause **unconfirmed**: rendering chain matches AR Foundation reference;
+  use diagnostics on device to find out.
+- Pipeline must be started by the user in macOS Terminal; Claude's shell cannot reach Unity.
 
 ## 7. Known Issues
-- On-device: app runs (planes, placement, UI seen on the user's phone); occlusion not working there; drift/disappearing fix untested.
+- On-device: app runs (planes, placement, UI seen on the user's phone); occlusion failed in 1.1 test; 1.2.0 untested.
 - Project moved to `~/University_Projects/AR_Vr_project/AR_VR_Project` (colon removed from path); README/KNOWN_LIMITATIONS still mention the old colon path.
 - Unity version is not LTS (deviation from `CLAUDE.md`).
 - Horizontal-up planes only; no persistence; no item–item collision; X/Z rotation can tilt items.
 - Outline assumes one sub-mesh per renderer (enforced by validator).
 - Demo orbit/zoom is mouse-only. INTERNET permission auto-added by Unity. Debug keystore only.
 - Occlusion is depth-based (hard edges, depth noise near surfaces, Depth-API devices only); gizmo is not occluded.
-- `InteractionController.cs` is the largest file (553 lines) — split if it grows further.
+- Floor drags stay at the item's height (±0.12 m); move onto tables via tap placement or Y handle.
+- `InteractionController.cs` is the largest file (~570 lines) — split if it grows further.
 
 ## 8. Development Guidelines
 - **Scenes and UI are generated**: re-running the wizard rebuilds both scenes. Add scene objects/UI via
@@ -81,6 +85,6 @@ Version 1.0.0 (2026-10-23) delivered; 1.1.0 in progress.
 - No new dependencies or Android permissions without need; no TODOs, empty catches or fake implementations.
 
 ## 9. Next Steps
-- Test the APK on a physical ARCore device; record results in `TEST_REPORT.md`.
+- Run the pipeline for 1.2.0; then device checklist A–H; record results in `TEST_REPORT.md`.
 - Open the project from the new path in Unity and confirm it imports cleanly.
 - New features: to be defined by the user (candidates from limitations: persistence, wall placement, item collision).

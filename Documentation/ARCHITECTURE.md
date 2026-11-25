@@ -132,6 +132,14 @@ furniture becomes selection) → `TransformController.TryBegin(owner = Interacti
 * Items face the camera on placement (yaw only) and sit with their floor pivot on the hit point.
 * One anchor per item. Anchors are replaced only when a move ends — never per frame.
 * While tracking is lost, nothing can be placed or manipulated; anchored items keep their pose.
+* World anchors only (v1.1+). `ARPlaneSurfaceProvider` creates anchors only while the session is `SessionTracking`
+  with no not-tracking reason. An item whose anchor the session removed, or whose request failed, keeps its last
+  pose under *Placed Furniture* and is queued; `AnchorRetryPolicy` retries with back-off (0.5, 1, 2, 4 s, max 5).
+* Writers of a furniture transform: `TransformController` (pose/scale during gestures, owner lock) and
+  `ARPlaneSurfaceProvider` (parent only, world pose kept). Nothing updates furniture from camera movement.
+* Cancelled gestures restore the start pose relative to the parent anchor (anchor corrections are kept).
+* Surface drags: points farther than 10 m from the camera are rejected; when several surfaces lie under the finger,
+  the one at the item's current height (±0.12 m) is used.
 
 ## Selection outline (URP, runtime)
 
@@ -163,6 +171,11 @@ materials are referenced by the scenes. Verified in rendered screenshots (Editor
   intentionally stays visible as a tool overlay.
 * Devices without Depth API support (`ARCoreSettings.depth = Optional`): the manager's requests are ignored and
   rendering is unchanged.
+* **Runtime verification (v1.2.0).** `ARSessionStatusProvider` gathers evidence — occlusion frames with a depth texture
+  (count, age), their shader keywords, whether the camera-background material has those keywords enabled, the
+  background rendering mode, and a 1 Hz sparse sample (7×7 pixels) of the CPU depth image for valid distances — and
+  `OcclusionEvaluator` (pure, unit tested) maps it to Active / Available / Starting / Stale / Unsupported / Off.
+  The pill and the diagnostics panel show the result; state changes are logged once.
 
 ## Transform tools
 

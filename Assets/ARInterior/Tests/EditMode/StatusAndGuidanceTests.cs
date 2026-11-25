@@ -35,10 +35,12 @@ namespace ARInterior.Tests
             Assert.AreEqual("Tracking · 2 surfaces", status.Headline);
         }
 
-        [TestCase(DepthState.Active, "2 surfaces · Depth on")]
-        [TestCase(DepthState.Starting, "2 surfaces · Depth…")]
-        [TestCase(DepthState.Unsupported, "2 surfaces · No depth")]
-        [TestCase(DepthState.Off, "2 surfaces · Depth off")]
+        [TestCase(DepthState.Active, "2 surfaces · Occlusion Active")]
+        [TestCase(DepthState.Starting, "2 surfaces · Depth initializing")]
+        [TestCase(DepthState.Available, "2 surfaces · Depth Available")]
+        [TestCase(DepthState.Stale, "2 surfaces · Depth Unavailable")]
+        [TestCase(DepthState.Unsupported, "2 surfaces · Depth Unavailable")]
+        [TestCase(DepthState.Off, "2 surfaces · Depth Unavailable")]
         public void Describe_TrackingWithDepthState_ShowsDepth(DepthState depth, string expected)
         {
             var status = ARSessionStatusProvider.Describe(ARSessionState.SessionTracking, NotTrackingReason.None, 2, true, depth);

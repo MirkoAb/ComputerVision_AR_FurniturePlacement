@@ -29,6 +29,12 @@ namespace ARInterior.Interaction
         [SerializeField, Range(0.1f, 2f)] float m_ScaleDoublingScreenFraction = 0.5f;
         [SerializeField, Min(0.1f)] float m_MaxAxisTravel = 3f;
         [SerializeField, Min(1f)] float m_MaxPickDistance = 30f;
+        [Tooltip("Surface drags never move an item farther than this from the camera (metres). Rays near the horizon " +
+                 "otherwise hit distant planes or intersect the floor almost at infinity and the item flies away.")]
+        [SerializeField, Min(0.5f)] float m_MaxDragDistance = 10f;
+        [Tooltip("During a surface drag, prefer surfaces within this height (metres) of the item's current base, so " +
+                 "crossing a table top with the finger does not make floor furniture jump onto it.")]
+        [SerializeField, Min(0f)] float m_SupportHeightTolerance = 0.12f;
         [SerializeField, Min(0.5f)] float m_MessageDuration = 2.5f;
 
         struct DragState
@@ -74,6 +80,7 @@ namespace ARInterior.Interaction
         public PlacementController Placement => m_Placement;
         public TransformController Transformer => m_Transformer;
         public ExperienceStatusProvider StatusProvider => m_StatusProvider;
+        public SurfaceProvider Surfaces => m_SurfaceProvider;
         public AxisGizmo MoveGizmo => m_MoveGizmo;
 
         /// <summary>Short feedback message (e.g. "No surface there"), or null once it has expired.</summary>
@@ -443,7 +450,10 @@ namespace ARInterior.Interaction
         /// </summary>
         bool TryGetDragPoint(Vector2 screenPosition, PlacedFurniture target, out Vector3 point, out Component surface)
         {
-            if (m_SurfaceProvider.TryRaycast(screenPosition, out var hit))
+            var cameraPosition = m_Camera.transform.position;
+            var baseHeight = target.transform.position.y;
+            if (m_SurfaceProvider.TryRaycast(screenPosition, baseHeight, m_SupportHeightTolerance, out var hit) &&
+                ManipulationMath.IsWithinReach(cameraPosition, hit.Pose.position, m_MaxDragDistance))
             {
                 point = hit.Pose.position;
                 surface = hit.Surface;
@@ -452,7 +462,7 @@ namespace ARInterior.Interaction
 
             surface = null;
             return ManipulationMath.TryIntersectHorizontalPlane(
-                m_Camera.ScreenPointToRay(screenPosition), target.transform.position.y, out point);
+                m_Camera.ScreenPointToRay(screenPosition), baseHeight, m_MaxDragDistance, out point);
         }
 
         // ------------------------------------------------------------------ gesture lifecycle

@@ -7,6 +7,12 @@ namespace ARInterior.Demo
     {
         public override bool IsDemo => true;
 
+        public override void AppendDiagnostics(System.Text.StringBuilder builder)
+        {
+            builder.Append("Demo mode: virtual room, no AR session.\n");
+            builder.Append("Tracking, anchors, depth and occlusion apply to the AR scene only.\n");
+        }
+
         void OnEnable()
         {
             Publish(new ExperienceStatus(ExperienceState.Demo, "Demo mode · virtual room",

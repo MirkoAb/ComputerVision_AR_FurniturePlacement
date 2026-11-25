@@ -42,5 +42,32 @@ namespace ARInterior.Tests
             interaction.SetMode(InteractionMode.Move);
             Assert.IsFalse(interaction.OnDragBegin(Vector2.one * 100f, Vector2.one * 200f));
         }
+
+        [UnityTest]
+        public IEnumerator MainARScene_OcclusionIsConfiguredButNeverReportedActiveWithoutDepth()
+        {
+            yield return SceneManager.LoadSceneAsync("MainARScene", LoadSceneMode.Single);
+            yield return null;
+            var occlusion = Object.FindAnyObjectByType<UnityEngine.XR.ARFoundation.AROcclusionManager>();
+            Assert.IsNotNull(occlusion);
+            Assert.IsNotNull(occlusion.GetComponent<UnityEngine.XR.ARFoundation.ARCameraBackground>(), "Depth reaches the depth buffer through the camera background");
+            Assert.AreEqual(UnityEngine.XR.ARSubsystems.EnvironmentDepthMode.Best, occlusion.requestedEnvironmentDepthMode);
+            Assert.AreEqual(Camera.main.gameObject, occlusion.gameObject);
+
+            var status = Object.FindAnyObjectByType<ARInterior.AR.ARSessionStatusProvider>();
+            Assert.IsNotNull(status);
+            for (var i = 0; i < 10; i++)
+                yield return null;
+            Assert.AreNotEqual(DepthState.Active, status.Depth, "No depth frames in the Editor: occlusion must not be reported active");
+            Assert.AreNotEqual(DepthState.Available, status.Depth);
+
+            var hud = Object.FindAnyObjectByType<ARInteriorHUD>();
+            hud.ToggleDiagnostics();
+            yield return null;
+            var label = hud.GetComponentsInChildren<TMPro.TMP_Text>(true).First(t => t.name == "Diagnostics Label");
+            StringAssert.Contains("Session:", label.text);
+            StringAssert.Contains("Occlusion:", label.text);
+            StringAssert.Contains("Anchors:", label.text);
+        }
     }
 }

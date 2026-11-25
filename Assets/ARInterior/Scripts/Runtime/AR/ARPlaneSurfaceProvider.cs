@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
+using ARInterior.Core;
 using ARInterior.Furniture;
 using ARInterior.Interaction;
 using UnityEngine;
@@ -9,9 +11,11 @@ using UnityEngine.XR.ARSubsystems;
 namespace ARInterior.AR
 {
     /// <summary>
-    /// AR-mode surfaces: raycasts against detected horizontal planes and keeps each placed item on
-    /// exactly one anchor. An anchor is created when an item is placed and replaced only when a move
-    /// finishes, so anchors never accumulate.
+    /// AR-mode surfaces: raycasts against detected horizontal planes and keeps each placed item on exactly one
+    /// world anchor. Anchors are created when an item is placed and replaced only when a move finishes, so they
+    /// never accumulate. Anchors are only ever created while tracking is stable: if the session removes an anchor
+    /// or creation fails, the item keeps its last known pose and is re-anchored once tracking is valid again
+    /// (bounded retries with back-off), never from a pose recorded during tracking loss.
     /// </summary>
     public sealed class ARPlaneSurfaceProvider : SurfaceProvider
     {
@@ -23,15 +27,23 @@ namespace ARInterior.AR
         [Tooltip("Attach anchors to the detected plane. Plane anchors follow every plane refinement and are removed " +
                  "together with merged planes, which makes furniture drift or disappear, so world anchors are the default.")]
         [SerializeField] bool m_AttachAnchorsToPlanes;
+        [SerializeField, Range(0.05f, 2f)] float m_PendingCheckInterval = 0.25f;
 
         static readonly List<ARRaycastHit> s_Hits = new List<ARRaycastHit>();
-        static readonly List<PlacedFurniture> s_Orphaned = new List<PlacedFurniture>();
+        static readonly List<float> s_HitHeights = new List<float>();
+        static readonly List<ARRaycastHit> s_HorizontalHits = new List<ARRaycastHit>();
+        static readonly List<PlacedFurniture> s_Scratch = new List<PlacedFurniture>();
 
         readonly Dictionary<PlacedFurniture, ARAnchor> m_Anchors = new Dictionary<PlacedFurniture, ARAnchor>();
         readonly Dictionary<PlacedFurniture, int> m_RequestVersions = new Dictionary<PlacedFurniture, int>();
+        readonly Dictionary<PlacedFurniture, AnchorRetryPolicy> m_Pending = new Dictionary<PlacedFurniture, AnchorRetryPolicy>();
+        readonly HashSet<PlacedFurniture> m_InFlight = new HashSet<PlacedFurniture>();
+        float m_NextPendingCheck;
+        int m_GaveUpCount;
 
         public override bool HasSurfaces => m_PlaneManager != null && m_PlaneManager.trackables.count > 0;
         public int AnchorCount => m_Anchors.Count;
+        public int PendingAnchorCount => m_Pending.Count;
 
         public void Configure(ARRaycastManager raycastManager, ARPlaneManager planeManager, ARAnchorManager anchorManager)
         {
@@ -39,6 +51,10 @@ namespace ARInterior.AR
             m_PlaneManager = planeManager;
             m_AnchorManager = anchorManager;
         }
+
+        /// <summary>Anchors may only be created from poses measured while the device tracks normally.</summary>
+        public static bool IsTrackingStable =>
+            ARSession.state == ARSessionState.SessionTracking && ARSession.notTrackingReason == NotTrackingReason.None;
 
         void Awake()
         {
@@ -58,38 +74,78 @@ namespace ARInterior.AR
                 m_AnchorManager.trackablesChanged.RemoveListener(OnAnchorsChanged);
         }
 
-        // ARCore can remove an anchor on its own (e.g. a plane anchor when its plane is merged). AR Foundation then
-        // destroys the anchor GameObject together with its children, so move the furniture out first and re-anchor it.
+        void Update()
+        {
+            if (m_Pending.Count == 0 || Time.unscaledTime < m_NextPendingCheck)
+                return;
+            m_NextPendingCheck = Time.unscaledTime + m_PendingCheckInterval;
+            if (!CanUseAnchors)
+                return;
+
+            var stable = IsTrackingStable;
+            var now = Time.unscaledTime;
+            s_Scratch.Clear();
+            foreach (var pair in m_Pending)
+            {
+                if (pair.Key == null || pair.Key.IsBeingDestroyed)
+                    s_Scratch.Add(pair.Key);
+                else if (!m_InFlight.Contains(pair.Key) && pair.Value.ShouldAttempt(now, stable))
+                    s_Scratch.Add(pair.Key);
+            }
+
+            foreach (var item in s_Scratch)
+            {
+                if (item == null || item.IsBeingDestroyed)
+                {
+                    m_Pending.Remove(item);
+                    continue;
+                }
+
+                RequestWorldAnchor(item);
+            }
+
+            s_Scratch.Clear();
+        }
+
+        // ARCore can remove an anchor on its own. AR Foundation then destroys the anchor GameObject together with its
+        // children, so move the furniture out first (keeping its last known pose) and queue it for re-anchoring.
         void OnAnchorsChanged(ARTrackablesChangedEventArgs<ARAnchor> args)
         {
             if (args.removed.Count == 0 || m_Anchors.Count == 0)
                 return;
 
-            s_Orphaned.Clear();
+            s_Scratch.Clear();
             foreach (var removed in args.removed)
             {
                 foreach (var pair in m_Anchors)
                 {
                     var anchor = pair.Value;
                     if (anchor == removed.Value || (anchor != null && anchor.trackableId == removed.Key))
-                        s_Orphaned.Add(pair.Key);
+                        s_Scratch.Add(pair.Key);
                 }
             }
 
-            foreach (var item in s_Orphaned)
+            foreach (var item in s_Scratch)
             {
                 m_Anchors.Remove(item);
                 if (item == null || item.IsBeingDestroyed)
                     continue;
-                Debug.LogWarning($"AR anchor of '{item.name}' was removed by the AR session; re-anchoring it in place.", this);
+                Debug.LogWarning($"[ARInterior] Anchor of '{item.name}' was removed by the AR session; keeping its last " +
+                                 "pose and re-anchoring once tracking is stable.", this);
                 DetachAnchor(item);
-                if (CanUseAnchors)
-                    RequestWorldAnchor(item);
+                QueueAnchor(item);
             }
-            s_Orphaned.Clear();
+
+            s_Scratch.Clear();
         }
 
-        public override bool TryRaycast(Vector2 screenPosition, out SurfaceHit hit)
+        public override bool TryRaycast(Vector2 screenPosition, out SurfaceHit hit) =>
+            TryRaycastInternal(screenPosition, null, 0f, out hit);
+
+        public override bool TryRaycast(Vector2 screenPosition, float preferredHeight, float tolerance, out SurfaceHit hit) =>
+            TryRaycastInternal(screenPosition, preferredHeight, tolerance, out hit);
+
+        bool TryRaycastInternal(Vector2 screenPosition, float? preferredHeight, float tolerance, out SurfaceHit hit)
         {
             hit = default;
             if (m_RaycastManager == null || !m_RaycastManager.isActiveAndEnabled || m_RaycastManager.subsystem == null)
@@ -98,17 +154,28 @@ namespace ARInterior.AR
             if (!m_RaycastManager.Raycast(screenPosition, s_Hits, TrackableType.PlaneWithinPolygon))
                 return false;
 
+            // Furniture stands on floors and table tops only. Hits are sorted by distance.
+            s_HorizontalHits.Clear();
+            s_HitHeights.Clear();
             foreach (var candidate in s_Hits)
             {
                 var plane = candidate.trackable as ARPlane;
-                // Furniture stands on floors and table tops only.
                 if (plane != null && plane.alignment != PlaneAlignment.HorizontalUp)
                     continue;
-                hit = new SurfaceHit(candidate.pose, plane, candidate.distance);
-                return true;
+                s_HorizontalHits.Add(candidate);
+                s_HitHeights.Add(candidate.pose.position.y);
             }
 
-            return false;
+            if (s_HorizontalHits.Count == 0)
+                return false;
+
+            var index = preferredHeight.HasValue
+                ? ManipulationMath.SelectPreferredHeight(s_HitHeights, preferredHeight.Value, tolerance)
+                : 0;
+            var chosen = s_HorizontalHits[index];
+            hit = new SurfaceHit(chosen.pose, chosen.trackable as ARPlane, chosen.distance);
+            s_HorizontalHits.Clear();
+            return true;
         }
 
         public override void AttachToSurface(PlacedFurniture item, Component surface)
@@ -120,7 +187,7 @@ namespace ARInterior.AR
             if (!CanUseAnchors)
                 return;
 
-            if (m_AttachAnchorsToPlanes && surface is ARPlane plane && plane.trackingState != TrackingState.None)
+            if (m_AttachAnchorsToPlanes && IsTrackingStable && surface is ARPlane plane && plane.trackingState == TrackingState.Tracking)
             {
                 var pose = new Pose(item.transform.position, item.transform.rotation);
                 var anchor = m_AnchorManager.AttachAnchor(plane, pose);
@@ -131,7 +198,7 @@ namespace ARInterior.AR
                 }
             }
 
-            RequestWorldAnchor(item);
+            QueueAnchor(item);
         }
 
         public override void AttachInPlace(PlacedFurniture item)
@@ -140,31 +207,69 @@ namespace ARInterior.AR
                 return;
             DetachAnchor(item);
             if (CanUseAnchors)
-                RequestWorldAnchor(item);
+                QueueAnchor(item);
         }
 
         public override void Release(PlacedFurniture item)
         {
             DetachAnchor(item);
             m_RequestVersions.Remove(item);
+            m_Pending.Remove(item);
+            m_InFlight.Remove(item);
+        }
+
+        public override void AppendDiagnostics(StringBuilder builder)
+        {
+            int tracking = 0, limited = 0, none = 0;
+            foreach (var anchor in m_Anchors.Values)
+            {
+                if (anchor == null)
+                    none++;
+                else if (anchor.trackingState == TrackingState.Tracking)
+                    tracking++;
+                else if (anchor.trackingState == TrackingState.Limited)
+                    limited++;
+                else
+                    none++;
+            }
+
+            builder.Append("Anchors: ").Append(m_Anchors.Count)
+                .Append(" (tracking ").Append(tracking).Append(", limited ").Append(limited).Append(", none ").Append(none)
+                .Append(") · pending ").Append(m_Pending.Count);
+            if (m_GaveUpCount > 0)
+                builder.Append(" · failed ").Append(m_GaveUpCount);
+            builder.Append('\n');
+            builder.Append("Planes: ").Append(m_PlaneManager != null ? m_PlaneManager.trackables.count : 0)
+                .Append(m_PlaneManager != null && m_PlaneManager.enabled ? " (detecting)" : " (detection off)").Append('\n');
         }
 
         bool CanUseAnchors =>
             m_UseAnchors && m_AnchorManager != null && m_AnchorManager.isActiveAndEnabled &&
             m_AnchorManager.subsystem != null;
 
+        void QueueAnchor(PlacedFurniture item)
+        {
+            if (!m_Pending.ContainsKey(item))
+                m_Pending[item] = default;
+            // Request right away when possible; otherwise Update retries once tracking is stable.
+            if (IsTrackingStable && !m_InFlight.Contains(item))
+                RequestWorldAnchor(item);
+        }
+
         void Adopt(PlacedFurniture item, ARAnchor anchor)
         {
             item.transform.SetParent(anchor.transform, true);
             m_Anchors[item] = anchor;
+            m_Pending.Remove(item);
         }
 
-        /// <summary>Moves the item back under the placed-objects root and removes its anchor, if any.</summary>
+        /// <summary>Moves the item back under the placed-objects root (world pose kept) and removes its anchor, if any.</summary>
         void DetachAnchor(PlacedFurniture item)
         {
             // Invalidate any anchor request that is still in flight for this item.
             m_RequestVersions.TryGetValue(item, out var version);
             m_RequestVersions[item] = version + 1;
+            m_InFlight.Remove(item);
 
             if (item != null)
                 ParentToRoot(item);
@@ -187,31 +292,57 @@ namespace ARInterior.AR
         async void RequestWorldAnchor(PlacedFurniture item)
         {
             m_RequestVersions.TryGetValue(item, out var version);
+            m_InFlight.Add(item);
             var pose = new Pose(item.transform.position, item.transform.rotation);
             try
             {
                 var result = await m_AnchorManager.TryAddAnchorAsync(pose);
+                var sameRequest = this != null && item != null &&
+                                  m_RequestVersions.TryGetValue(item, out var current) && current == version;
+                if (sameRequest)
+                    m_InFlight.Remove(item);
+                var stillWanted = sameRequest && !item.IsBeingDestroyed && !m_Anchors.ContainsKey(item);
+
                 if (!result.status.IsSuccess() || result.value == null)
                 {
-                    Debug.LogWarning($"Could not create an AR anchor for '{(item != null ? item.name : "item")}' ({result.status}). It stays in session space.", this);
+                    if (stillWanted)
+                        OnAnchorRequestFailed(item, result.status.ToString());
                     return;
                 }
 
-                var anchor = result.value;
-                var stillWanted = this != null && item != null && !item.IsBeingDestroyed &&
-                                  m_RequestVersions.TryGetValue(item, out var current) && current == version &&
-                                  !m_Anchors.ContainsKey(item);
                 if (!stillWanted)
                 {
-                    RemoveAnchor(anchor);
+                    RemoveAnchor(result.value);
                     return;
                 }
 
-                Adopt(item, anchor);
+                Adopt(item, result.value);
             }
             catch (Exception exception)
             {
                 Debug.LogException(exception, this);
+                if (this != null && item != null)
+                {
+                    m_InFlight.Remove(item);
+                    OnAnchorRequestFailed(item, exception.GetType().Name);
+                }
+            }
+        }
+
+        void OnAnchorRequestFailed(PlacedFurniture item, string reason)
+        {
+            if (!m_Pending.TryGetValue(item, out var policy))
+                return;
+            if (policy.RecordFailure(Time.unscaledTime))
+            {
+                m_Pending.Remove(item);
+                m_GaveUpCount++;
+                Debug.LogWarning($"[ARInterior] Could not anchor '{item.name}' after {policy.Attempts} attempts ({reason}); " +
+                                 "it stays at its pose in session space.", this);
+            }
+            else
+            {
+                m_Pending[item] = policy;
             }
         }
 
@@ -219,6 +350,8 @@ namespace ARInterior.AR
         {
             m_Anchors.Clear();
             m_RequestVersions.Clear();
+            m_Pending.Clear();
+            m_InFlight.Clear();
         }
     }
 }

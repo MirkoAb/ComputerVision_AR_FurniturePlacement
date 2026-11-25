@@ -46,8 +46,8 @@ namespace ARInterior.EditorTools.Setup
             PlayerSettings.companyName = SetupPaths.CompanyName;
             PlayerSettings.productName = SetupPaths.ProductName;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, SetupPaths.ApplicationIdentifier);
-            PlayerSettings.bundleVersion = "1.1.0";
-            PlayerSettings.Android.bundleVersionCode = 2;
+            PlayerSettings.bundleVersion = "1.2.0";
+            PlayerSettings.Android.bundleVersionCode = 3;
 
             // ARCore (AR Foundation 6.6 on Unity 6000.5+) requires API 26 with OpenGLES3.
             PlayerSettings.Android.minSdkVersion = MinimumSdk;

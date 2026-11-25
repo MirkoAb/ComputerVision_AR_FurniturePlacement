@@ -77,7 +77,23 @@ namespace ARInterior.EditorTools.Setup
             var dot = CreateImage("Status Dot", statusPill, style.Circle, Accent, false);
             Anchor(dot.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(24f, 0f), new Vector2(22f, 22f));
             var statusLabel = CreateText("Status Label", statusPill, style, "Starting…", 28f, FontStyles.Normal, TextAlignmentOptions.MidlineLeft, Color.white);
-            Anchor(statusLabel.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(29f, 0f), new Vector2(-82f, 0f));
+            Anchor(statusLabel.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0f), new Vector2(-124f, 0f));
+            statusLabel.enableAutoSizing = true;
+            statusLabel.fontSizeMin = 18f;
+            statusLabel.fontSizeMax = 28f;
+
+            // Diagnostics toggle at the right end of the status pill (v1.2.0).
+            var diagnosticsButton = CreateTextButton("Diagnostics Button", statusPill, style, "i", 30f, ChipIdle, Accent, Color.white, AccentText);
+            Anchor((RectTransform)diagnosticsButton.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-8f, 0f), new Vector2(56f, 52f));
+
+            // Diagnostics panel: hidden by default, touch-transparent so it never blocks the scene.
+            var diagnosticsPanel = CreatePanel("Diagnostics Panel", safeArea, style, new Color(0f, 0f, 0f, 0.72f), false);
+            Anchor(diagnosticsPanel, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -344f), new Vector2(760f, 360f));
+            var diagnosticsLabel = CreateText("Diagnostics Label", diagnosticsPanel, style, "Diagnostics", 22f, FontStyles.Normal, TextAlignmentOptions.TopLeft, Color.white);
+            Anchor(diagnosticsLabel.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-32f, -28f));
+            diagnosticsLabel.textWrappingMode = TextWrappingModes.Normal;
+            diagnosticsLabel.overflowMode = TextOverflowModes.Truncate;
+            diagnosticsPanel.gameObject.SetActive(false);
 
             var selectionLabel = CreateText("Selection Label", topBar, style, "Nothing selected", 28f, FontStyles.Normal, TextAlignmentOptions.MidlineRight, new Color(1f, 1f, 1f, 0.85f));
             Anchor(selectionLabel.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-28f, -106f), new Vector2(450f, 68f));
@@ -212,6 +228,9 @@ namespace ARInterior.EditorTools.Setup
             SerializedFields.Set(hud, "m_ResetScaleButton", resetScaleButton);
             SerializedFields.SetArray(hud, "m_CatalogItems", cards.ToArray());
             SerializedFields.Set(hud, "m_SwitchSceneButton", switchButton);
+            SerializedFields.Set(hud, "m_DiagnosticsButton", diagnosticsButton);
+            SerializedFields.Set(hud, "m_DiagnosticsPanel", diagnosticsPanel.gameObject);
+            SerializedFields.Set(hud, "m_DiagnosticsLabel", diagnosticsLabel);
             SerializedFields.SetString(hud, "m_AlternateSceneName", alternateSceneName);
 
             // Only the active tool's options are visible at runtime; start in Select mode.

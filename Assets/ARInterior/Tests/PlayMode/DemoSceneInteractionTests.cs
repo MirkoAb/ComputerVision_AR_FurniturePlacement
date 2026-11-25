@@ -462,5 +462,67 @@ namespace ARInterior.Tests
                 yield return null;
             Assert.AreEqual("MainARScene", SceneManager.GetActiveScene().name);
         }
+
+        // ------------------------------------------------------------------ v1.2.0 spatial stability
+
+        [Test]
+        public void Move_DragTowardsTheHorizon_DoesNotFlyAway()
+        {
+            var chair = PlaceAt("modern-chair", new Vector3(0.3f, 0f, 0.4f));
+            m_Interaction.SetMode(InteractionMode.Move);
+            // Grab the floor diagonally next to the chair, away from the X/Y/Z handles.
+            var start = ScreenOf(chair.transform.position + new Vector3(0.25f, 0f, 0.25f));
+            Assert.IsTrue(m_Interaction.OnDragBegin(start, start));
+            m_Interaction.OnDragUpdate(new Vector2(Screen.width * 0.5f, Screen.height * 0.99f));
+            m_Interaction.OnDragEnd();
+            var distance = Vector3.Distance(m_Camera.transform.position, chair.transform.position);
+            Assert.LessOrEqual(distance, 10.01f, $"Chair ended {distance:F1} m from the camera");
+            Assert.AreEqual(0f, chair.transform.position.y, 0.01f);
+        }
+
+        [UnityTest]
+        public IEnumerator MultipleItems_KeepTheirPosesAndRelativePositions()
+        {
+            var chair = PlaceAt("modern-chair", new Vector3(0.6f, 0f, 0.6f));
+            yield return NextPlacementWindow();
+            var lamp = PlaceAt("floor-lamp", new Vector3(-0.8f, 0f, 0.2f));
+            yield return NextPlacementWindow();
+            var sofa = PlaceAt("sofa", new Vector3(0f, 0f, -1.3f));
+            var lampPose = (lamp.transform.position, lamp.transform.rotation, lamp.transform.localScale);
+            var sofaPose = (sofa.transform.position, sofa.transform.rotation, sofa.transform.localScale);
+
+            m_Interaction.SetMode(InteractionMode.Move);
+            m_Selection.Select(chair);
+            var grab = new Vector3(0.25f, 0f, 0.25f);
+            var start = ScreenOf(chair.transform.position + grab);
+            Assert.IsTrue(m_Interaction.OnDragBegin(start, start));
+            m_Interaction.OnDragUpdate(ScreenOf(new Vector3(1.2f, 0f, 0.9f) + grab));
+            m_Interaction.OnDragEnd();
+            var chairPose = (chair.transform.position, chair.transform.rotation, chair.transform.localScale);
+
+            // No script may move placed furniture on its own: wait and compare.
+            for (var i = 0; i < 60; i++)
+                yield return null;
+
+            Assert.AreEqual(lampPose, (lamp.transform.position, lamp.transform.rotation, lamp.transform.localScale), "Lamp moved");
+            Assert.AreEqual(sofaPose, (sofa.transform.position, sofa.transform.rotation, sofa.transform.localScale), "Sofa moved");
+            Assert.AreEqual(chairPose, (chair.transform.position, chair.transform.rotation, chair.transform.localScale), "Chair drifted after the move");
+            Assert.AreEqual(1.2f, chair.transform.position.x, 0.05f);
+        }
+
+        [Test]
+        public void Diagnostics_ToggleShowsAndHidesPanel()
+        {
+            Assert.IsFalse(m_Hud.DiagnosticsVisible);
+            var button = m_Hud.GetComponentsInChildren<HudButton>(true).First(b => b.name == "Diagnostics Button");
+            Assert.IsTrue(m_Hud.BoundButtons.Contains(button.Button));
+            button.Button.onClick.Invoke();
+            Assert.IsTrue(m_Hud.DiagnosticsVisible);
+            var label = m_Hud.GetComponentsInChildren<TMPro.TMP_Text>(true).First(t => t.name == "Diagnostics Label");
+            StringAssert.Contains("Demo mode", label.text);
+            StringAssert.Contains("Placed items", label.text);
+            button.Button.onClick.Invoke();
+            Assert.IsFalse(m_Hud.DiagnosticsVisible);
+        }
     }
 }

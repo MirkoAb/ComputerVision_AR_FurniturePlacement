@@ -56,6 +56,21 @@
     or flicker small parts very close to that surface.
 22. The move gizmo is drawn with `ZTest Always` and is therefore not occluded (deliberate tool overlay).
 
+## v1.2.0 notes
+
+23. Occlusion on the user's phone failed in 1.1 testing; the cause is **not confirmed** (no rendering defect found in
+    code). Use the diagnostics panel / `DEVICE_TEST_CHECKLIST.md` to identify it on the device.
+24. ARCore depth on phones without a ToF sensor is computed from motion: fast hands (test E) and very close hands
+    (< ~20–30 cm) may not be occluded or may lag; pixels without valid depth never occlude (by design of the shader).
+25. During a floor drag, items stay on surfaces at their current height (±0.12 m). To move furniture onto a table,
+    place it there with a tap or use the Y axis handle.
+26. Drag targets farther than 10 m from the camera are ignored.
+27. If ARCore cannot create an anchor after 5 attempts, the item stays at its pose in session space (logged, and
+    counted as `failed` in diagnostics).
+28. The diagnostics FPS value is a smoothed frame-time estimate, not a profiler measurement.
+29. Anchor creation/removal and tracking-loss recovery are not covered by automated tests (no XR simulation in the
+    test setup); only the pure policy and the no-anchor fallback are tested.
+
 ## Unresolved defects
 
 None known at delivery time. Defects found and fixed during development are listed in

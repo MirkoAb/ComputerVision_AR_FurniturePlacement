@@ -60,6 +60,12 @@ namespace ARInterior.Core
         /// <summary>True when the scene has an alternative mode the user can switch to (AR ↔ demo).</summary>
         public abstract bool IsDemo { get; }
 
+        /// <summary>Appends human-readable runtime diagnostics (session, tracking, depth) for the diagnostics panel.</summary>
+        public virtual void AppendDiagnostics(System.Text.StringBuilder builder)
+        {
+            builder.Append("State: ").Append(m_Current.State.ToString()).Append('\n');
+        }
+
         protected void Publish(ExperienceStatus status)
         {
             if (m_HasPublished && status.Equals(m_Current))

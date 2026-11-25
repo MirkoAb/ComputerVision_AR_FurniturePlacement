@@ -5,7 +5,9 @@
         "ARInterior.Runtime",
         "Unity.TextMeshPro",
         "UnityEngine.UI",
-        "UnityEngine.TestRunner"
+        "UnityEngine.TestRunner",
+        "Unity.XR.ARFoundation",
+        "Unity.XR.ARSubsystems"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

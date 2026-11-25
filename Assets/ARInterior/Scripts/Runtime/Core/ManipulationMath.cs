@@ -98,6 +98,57 @@ namespace ARInterior.Core
             return false;
         }
 
+        /// <summary>
+        /// Like <see cref="TryIntersectHorizontalPlane(Ray,float,out Vector3)"/> but rejects intersections farther than
+        /// <paramref name="maxDistance"/> along the ray. Near the horizon the intersection runs off to (almost) infinity,
+        /// which made dragged furniture fly away.
+        /// </summary>
+        public static bool TryIntersectHorizontalPlane(Ray ray, float height, float maxDistance, out Vector3 point)
+        {
+            var plane = new Plane(Vector3.up, new Vector3(0f, height, 0f));
+            if (plane.Raycast(ray, out var distance) && distance > 0f && distance <= maxDistance)
+            {
+                point = ray.GetPoint(distance);
+                return true;
+            }
+
+            point = default;
+            return false;
+        }
+
+        /// <summary>True when <paramref name="point"/> is a finite position within <paramref name="maxDistance"/> of <paramref name="origin"/>.</summary>
+        public static bool IsWithinReach(Vector3 origin, Vector3 point, float maxDistance)
+        {
+            if (float.IsNaN(point.x) || float.IsNaN(point.y) || float.IsNaN(point.z) ||
+                float.IsInfinity(point.x) || float.IsInfinity(point.y) || float.IsInfinity(point.z))
+                return false;
+            return (point - origin).sqrMagnitude <= maxDistance * maxDistance;
+        }
+
+        /// <summary>
+        /// Index of the surface height closest to <paramref name="preferredHeight"/> if it lies within
+        /// <paramref name="tolerance"/>; otherwise 0 (the nearest hit). Keeps a floor drag on the floor when the
+        /// finger crosses a table top, instead of making the item jump up and down.
+        /// </summary>
+        public static int SelectPreferredHeight(System.Collections.Generic.IReadOnlyList<float> heights, float preferredHeight, float tolerance)
+        {
+            if (heights == null || heights.Count == 0)
+                return -1;
+            var best = -1;
+            var bestDelta = float.MaxValue;
+            for (var i = 0; i < heights.Count; i++)
+            {
+                var delta = Mathf.Abs(heights[i] - preferredHeight);
+                if (delta <= tolerance && delta < bestDelta)
+                {
+                    best = i;
+                    bestDelta = delta;
+                }
+            }
+
+            return best >= 0 ? best : 0;
+        }
+
         /// <summary>Yaw-only rotation that makes the object's forward (+Z) face the viewer.</summary>
         public static Quaternion FacingViewer(Vector3 objectPosition, Vector3 viewerPosition)
         {

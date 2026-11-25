@@ -1,6 +1,52 @@
 # Changelog
 
-## 1.1.0 — unreleased
+## 1.2.0 — 2026-11-25 (stability, occlusion diagnostics, spatial tracking)
+
+### Fixed
+- **Furniture flew away while dragging.** A surface drag fell back to intersecting a horizontal plane at the item's
+  height with no distance limit; near the horizon that point lies tens of metres away, and raycasts could also hit far
+  planes. Drag points are now limited to `m_MaxDragDistance` (10 m) from the camera (`ManipulationMath.TryIntersectHorizontalPlane`
+  with a limit, `IsWithinReach`).
+- **Floor furniture jumped onto table tops (and back) while dragging** when the finger crossed a table: the nearest
+  plane hit was always used. Drags now prefer the surface at the item's current height (±0.12 m) when several lie under
+  the finger (`SurfaceProvider.TryRaycast(…, preferredHeight, tolerance, …)`, `ManipulationMath.SelectPreferredHeight`).
+  Taps still place on any detected horizontal surface.
+- **Jump on gesture cancel / tracking loss.** Cancelling a gesture (e.g. tracking became limited mid-drag) restored the
+  *world* pose captured at gesture start, while the item's anchor may have been corrected by ARCore in between.
+  `TransformController` now restores the start pose relative to the parent (anchor) when the parent is unchanged.
+- **Anchors recreated from stale poses.** After the session removed an anchor (or anchor creation failed) the item was
+  re-anchored immediately, even while tracking was lost, and a failed request left it in session space forever.
+  `ARPlaneSurfaceProvider` now keeps the last known pose, queues the item and creates the anchor only while
+  `SessionTracking` with no not-tracking reason, with back-off and at most 5 attempts (`AnchorRetryPolicy`).
+
+### Added
+- Runtime-verified occlusion state (`OcclusionEvaluator`): **Occlusion Active** only when depth frames keep arriving,
+  their shader keyword is applied to the camera-background material, the background renders, and a sparse 7×7 sample
+  of the depth image (1 Hz, read directly from the CPU plane, no conversion) contains valid distances. Otherwise
+  **Depth Available**, **Depth initializing** or **Depth Unavailable** (unsupported / off / frames stopped).
+  Status pill: `N surfaces · Occlusion Active`; headline `Tracking Limited` on tracking loss.
+- Diagnostics panel (“i” button in the status pill): AR session state, camera tracking state and reason, planes,
+  anchors (tracking/limited/none, pending, failed), environment-depth support and mode, depth texture size/format,
+  frame count and age, valid-depth percentage and median distance, depth↔camera timestamp delta, background
+  rendering mode and keyword state, occlusion state, placed items, FPS (smoothed frame time).
+- Low-volume logcat lines (`adb logcat -s Unity`, prefix `[ARInterior]`): session-state and occlusion-state changes,
+  one depth-image summary, anchor removal / give-up warnings.
+- Tests: `OcclusionAndTrackingStateTests`, `SpatialStabilityTests` (EditMode); horizon drag, multi-item stability,
+  diagnostics toggle (Demo PlayMode); occlusion configuration + “never Active without depth” (MainARScene PlayMode).
+- `Documentation/DEVICE_TEST_CHECKLIST.md` (Galaxy S25 Ultra, tests A–H).
+
+### Changed
+- Version 1.2.0, Android bundle version code 3. Previous APK backed up to `Builds/Archive/v1.1.0/`.
+- `ARSessionStatusProvider.Configure` also takes the `ARCameraBackground` (wired by `SceneBuilder`).
+- `DepthState` moved to `ARInterior.Core` with new values `Available` and `Stale`.
+
+### Not changed (investigated)
+- Rendering path for occlusion: `ARBackgroundRendererFeature` (Before Opaques, ARCore `ZTest Always`/`ZWrite On`,
+  depth written via `gl_FragDepth`), GLES3 only, MSAA 4×, depth priming off, all furniture/PlaneGrid/outline shaders
+  `ZTest LEqual`, depth-keyword variants not stripped (build log: 4/4 variants). This matches AR Foundation's
+  reference setup; no code defect was found, so it was not modified. See TEST_REPORT for the open question.
+
+## 1.1.0 — 2026-11-23
 
 ### Added
 - Real-world (hand) occlusion via ARCore environment depth: `AROcclusionManager` on the AR camera

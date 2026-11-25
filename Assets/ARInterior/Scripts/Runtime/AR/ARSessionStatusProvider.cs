@@ -1,4 +1,7 @@
+using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.Text;
 using ARInterior.Core;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
@@ -6,44 +9,66 @@ using UnityEngine.XR.ARSubsystems;
 
 namespace ARInterior.AR
 {
-    /// <summary>State of ARCore environment depth, which drives real-world (hand) occlusion.</summary>
-    public enum DepthState
-    {
-        /// <summary>No occlusion manager or the depth subsystem is not running yet; not shown.</summary>
-        Unknown = 0,
-        /// <summary>The occlusion manager is disabled.</summary>
-        Off = 1,
-        /// <summary>The device has no ARCore Depth API: virtual objects are always drawn over real ones.</summary>
-        Unsupported = 2,
-        /// <summary>Depth is requested but no depth image has arrived yet (move the phone to initialise it).</summary>
-        Starting = 3,
-        /// <summary>Depth images arrive and occlusion is active.</summary>
-        Active = 4
-    }
-
     /// <summary>
-    /// Translates the AR session state, the not-tracking reason and the number of detected planes into
-    /// the status pill text and scanning guidance. Polls at a low rate because the not-tracking reason
-    /// has no change event.
+    /// Translates the AR session state, the not-tracking reason, the number of detected planes and the verified
+    /// depth/occlusion state into the status pill, the scanning guidance and the diagnostics panel. Polls at a low
+    /// rate because the not-tracking reason has no change event.
+    ///
+    /// Occlusion is reported as active only from runtime evidence: occlusion frames with a depth texture keep
+    /// arriving, their shader keywords are applied to the camera-background material (which then writes real-world
+    /// depth into the depth buffer) and a sparse sample of the depth image contains valid distances.
     /// </summary>
     public sealed class ARSessionStatusProvider : ExperienceStatusProvider
     {
         [SerializeField] ARPlaneManager m_PlaneManager;
         [SerializeField] AROcclusionManager m_OcclusionManager;
+        [SerializeField] ARCameraBackground m_CameraBackground;
         [SerializeField, Range(0.05f, 2f)] float m_PollInterval = 0.25f;
+        [Tooltip("Seconds between sparse CPU samples of the depth image (validity check only, a few dozen pixels).")]
+        [SerializeField, Range(0.25f, 10f)] float m_DepthSampleInterval = 1f;
+        [SerializeField, Range(3, 16)] int m_DepthSampleGrid = 7;
 
+        const int k_StaleFrames = OcclusionEvaluator.DefaultStaleFrameThreshold;
+
+        ARCameraManager m_CameraManager;
         float m_NextPoll;
+        float m_NextDepthSample;
         bool m_HasTrackedBefore;
         DepthState m_LastDepth = DepthState.Unknown;
+        ARSessionState m_LastLoggedSession = ARSessionState.None;
+
+        // Evidence gathered from AR Foundation events (no per-frame allocations).
+        readonly List<string> m_FrameKeywords = new List<string>(4);
+        int m_LastDepthFrame = -1;
+        int m_DepthFrameCount;
+        long m_LastCameraTimestampNs;
+        long m_LastSyncDeltaNs;
+        bool m_HasSyncDelta;
+        float m_ValidDepthFraction = -1f;
+        float m_MedianSampleDepth;
+        Vector2Int m_DepthDimensions;
+        string m_DepthFormat = "-";
+        bool m_LoggedDepthInfo;
+        readonly float[] m_SampleBuffer = new float[256];
 
         public override bool IsDemo => false;
 
         public DepthState Depth => m_LastDepth;
 
-        public void Configure(ARPlaneManager planeManager, AROcclusionManager occlusionManager = null)
+        public void Configure(ARPlaneManager planeManager, AROcclusionManager occlusionManager = null,
+            ARCameraBackground cameraBackground = null)
         {
             m_PlaneManager = planeManager;
             m_OcclusionManager = occlusionManager;
+            m_CameraBackground = cameraBackground;
+        }
+
+        void Awake()
+        {
+            if (m_CameraBackground == null && m_OcclusionManager != null)
+                m_CameraBackground = m_OcclusionManager.GetComponent<ARCameraBackground>();
+            if (m_CameraBackground != null)
+                m_CameraManager = m_CameraBackground.GetComponent<ARCameraManager>();
         }
 
         void OnEnable()
@@ -51,6 +76,10 @@ namespace ARInterior.AR
             ARSession.stateChanged += OnSessionStateChanged;
             if (m_PlaneManager != null)
                 m_PlaneManager.trackablesChanged.AddListener(OnPlanesChanged);
+            if (m_OcclusionManager != null)
+                m_OcclusionManager.frameReceived += OnOcclusionFrame;
+            if (m_CameraManager != null)
+                m_CameraManager.frameReceived += OnCameraFrame;
             Evaluate();
         }
 
@@ -69,10 +98,20 @@ namespace ARInterior.AR
             ARSession.stateChanged -= OnSessionStateChanged;
             if (m_PlaneManager != null)
                 m_PlaneManager.trackablesChanged.RemoveListener(OnPlanesChanged);
+            if (m_OcclusionManager != null)
+                m_OcclusionManager.frameReceived -= OnOcclusionFrame;
+            if (m_CameraManager != null)
+                m_CameraManager.frameReceived -= OnCameraFrame;
         }
 
         void Update()
         {
+            if (Time.unscaledTime >= m_NextDepthSample)
+            {
+                m_NextDepthSample = Time.unscaledTime + m_DepthSampleInterval;
+                SampleDepthImage();
+            }
+
             if (Time.unscaledTime < m_NextPoll)
                 return;
             m_NextPoll = Time.unscaledTime + m_PollInterval;
@@ -83,51 +122,209 @@ namespace ARInterior.AR
 
         void OnPlanesChanged(ARTrackablesChangedEventArgs<ARPlane> args) => Evaluate();
 
+        void OnCameraFrame(ARCameraFrameEventArgs args)
+        {
+            if (args.timestampNs.HasValue)
+                m_LastCameraTimestampNs = args.timestampNs.Value;
+        }
+
+        void OnOcclusionFrame(AROcclusionFrameEventArgs args)
+        {
+            var hasTexture = args.externalTextures != null && args.externalTextures.Count > 0;
+            if (!hasTexture)
+                return;
+
+            m_LastDepthFrame = Time.frameCount;
+            m_DepthFrameCount++;
+            m_FrameKeywords.Clear();
+            var enabled = args.shaderKeywords.enabledKeywords;
+            if (enabled != null)
+            {
+                for (var i = 0; i < enabled.Count; i++)
+                    m_FrameKeywords.Add(enabled[i]);
+            }
+
+            if (args.TryGetTimestamp(out var depthTimestamp) && m_LastCameraTimestampNs != 0)
+            {
+                m_LastSyncDeltaNs = depthTimestamp - m_LastCameraTimestampNs;
+                m_HasSyncDelta = true;
+            }
+        }
+
+        /// <summary>
+        /// Reads a sparse grid of the latest depth image directly from its CPU plane (no conversion) to verify that it
+        /// contains valid distances. Runs once per <see cref="m_DepthSampleInterval"/>, not per frame.
+        /// </summary>
+        void SampleDepthImage()
+        {
+            if (m_OcclusionManager == null || !m_OcclusionManager.isActiveAndEnabled || m_OcclusionManager.subsystem == null)
+                return;
+            if (m_LastDepthFrame < 0 || Time.frameCount - m_LastDepthFrame > k_StaleFrames)
+                return;
+            if (!m_OcclusionManager.TryAcquireEnvironmentDepthCpuImage(out var image))
+                return;
+
+            using (image)
+            {
+                if (!image.valid || image.planeCount < 1)
+                    return;
+                var format = image.format;
+                var bytesPerValue = format == XRCpuImage.Format.DepthFloat32 ? 4 : format == XRCpuImage.Format.DepthUint16 ? 2 : 0;
+                m_DepthDimensions = image.dimensions;
+                m_DepthFormat = format.ToString();
+                if (bytesPerValue == 0)
+                {
+                    m_ValidDepthFraction = -1f;
+                    return;
+                }
+
+                var plane = image.GetPlane(0);
+                var data = plane.data;
+                var grid = Mathf.Clamp(m_DepthSampleGrid, 3, 16);
+                int valid = 0, total = 0;
+                for (var gy = 0; gy < grid; gy++)
+                {
+                    var y = (int)((gy + 0.5f) / grid * image.height);
+                    for (var gx = 0; gx < grid; gx++)
+                    {
+                        var x = (int)((gx + 0.5f) / grid * image.width);
+                        var offset = y * plane.rowStride + x * plane.pixelStride;
+                        if (offset < 0 || offset + bytesPerValue > data.Length)
+                            continue;
+                        float metres;
+                        if (bytesPerValue == 4)
+                            metres = BitConverter.Int32BitsToSingle(data[offset] | (data[offset + 1] << 8) |
+                                                                    (data[offset + 2] << 16) | (data[offset + 3] << 24));
+                        else
+                            metres = (data[offset] | (data[offset + 1] << 8)) * 0.001f;
+                        total++;
+                        if (metres > 0f && !float.IsNaN(metres) && !float.IsInfinity(metres))
+                            m_SampleBuffer[valid++] = metres;
+                    }
+                }
+
+                m_ValidDepthFraction = total > 0 ? (float)valid / total : -1f;
+                if (valid > 0)
+                {
+                    Array.Sort(m_SampleBuffer, 0, valid);
+                    m_MedianSampleDepth = m_SampleBuffer[valid / 2];
+                }
+
+                if (!m_LoggedDepthInfo)
+                {
+                    m_LoggedDepthInfo = true;
+                    Debug.Log($"[ARInterior] Depth image {image.width}x{image.height} {format}, valid samples " +
+                              $"{m_ValidDepthFraction:P0}, median {m_MedianSampleDepth:F2} m, keywords [{string.Join(",", m_FrameKeywords)}], " +
+                              $"depth-camera dt {(m_HasSyncDelta ? (m_LastSyncDeltaNs / 1e6).ToString("F1") + " ms" : "n/a")}", this);
+                }
+            }
+        }
+
         void Evaluate()
         {
             var state = ARSession.state;
             if (state == ARSessionState.SessionTracking)
                 m_HasTrackedBefore = true;
+            if (state != m_LastLoggedSession)
+            {
+                Debug.Log($"[ARInterior] AR session: {m_LastLoggedSession} -> {state} ({ARSession.notTrackingReason})", this);
+                m_LastLoggedSession = state;
+            }
+
             var planes = m_PlaneManager != null ? m_PlaneManager.trackables.count : 0;
-            var depth = EvaluateDepth();
+            var depth = OcclusionEvaluator.Evaluate(CollectOcclusionInputs(), k_StaleFrames);
             if (depth != m_LastDepth)
             {
-                // Logged so occlusion can be diagnosed on a device with `adb logcat -s Unity`.
-                Debug.Log($"[ARInterior] Environment depth: {m_LastDepth} -> {depth}", this);
+                // Logged on change only, so occlusion can be diagnosed with `adb logcat -s Unity` without flooding it.
+                Debug.Log($"[ARInterior] Occlusion: {m_LastDepth} -> {depth} (frames {m_DepthFrameCount}, valid " +
+                          $"{(m_ValidDepthFraction < 0f ? "n/a" : m_ValidDepthFraction.ToString("P0"))})", this);
                 m_LastDepth = depth;
             }
+
             Publish(Describe(state, ARSession.notTrackingReason, planes, m_HasTrackedBefore, depth));
         }
 
-        DepthState EvaluateDepth()
+        OcclusionInputs CollectOcclusionInputs()
         {
-            if (m_OcclusionManager == null)
-                return DepthState.Unknown;
-            if (!m_OcclusionManager.isActiveAndEnabled)
-                return DepthState.Off;
+            var inputs = new OcclusionInputs
+            {
+                HasManager = m_OcclusionManager != null,
+                FramesSinceDepthFrame = m_LastDepthFrame < 0 ? -1 : Time.frameCount - m_LastDepthFrame,
+                ValidDepthFraction = m_ValidDepthFraction
+            };
+            if (!inputs.HasManager)
+                return inputs;
+
+            inputs.ManagerEnabled = m_OcclusionManager.isActiveAndEnabled;
             var descriptor = m_OcclusionManager.descriptor;
-            if (descriptor == null)
-                return DepthState.Unknown;
-            if (descriptor.environmentDepthImageSupported == Supported.Unsupported)
-                return DepthState.Unsupported;
-            if (m_OcclusionManager.currentEnvironmentDepthMode == EnvironmentDepthMode.Disabled)
-                return DepthState.Starting;
-            return m_OcclusionManager.TryGetEnvironmentDepthTexture(out var texture) && texture != null
-                ? DepthState.Active
-                : DepthState.Starting;
+            inputs.Support = descriptor == null
+                ? SupportLevel.Unknown
+                : descriptor.environmentDepthImageSupported == Supported.Supported ? SupportLevel.Supported
+                : descriptor.environmentDepthImageSupported == Supported.Unsupported ? SupportLevel.Unsupported
+                : SupportLevel.Unknown;
+            inputs.DepthModeEnabled = m_OcclusionManager.currentEnvironmentDepthMode != EnvironmentDepthMode.Disabled;
+            inputs.FrameEnablesKeywords = m_FrameKeywords.Count > 0;
+
+            var material = m_CameraBackground != null ? m_CameraBackground.material : null;
+            var applied = material != null && m_FrameKeywords.Count > 0;
+            for (var i = 0; applied && i < m_FrameKeywords.Count; i++)
+                applied = material.IsKeywordEnabled(m_FrameKeywords[i]);
+            inputs.BackgroundAppliesKeywords = applied;
+            inputs.BackgroundRendering = m_CameraBackground != null && m_CameraBackground.isActiveAndEnabled &&
+                                         m_CameraBackground.backgroundRenderingEnabled &&
+                                         m_CameraBackground.currentRenderingMode != XRCameraBackgroundRenderingMode.None;
+            return inputs;
         }
 
-        public static string DescribeDepth(DepthState depth)
+        public override void AppendDiagnostics(StringBuilder builder)
         {
-            switch (depth)
+            builder.Append("Session: ").Append(ARSession.state.ToString()).Append('\n');
+            builder.Append("Camera tracking: ")
+                .Append(ARSession.state == ARSessionState.SessionTracking && ARSession.notTrackingReason == NotTrackingReason.None
+                    ? "Tracking"
+                    : m_HasTrackedBefore ? "Tracking Limited" : "Initializing")
+                .Append(" (").Append(ARSession.notTrackingReason.ToString()).Append(")\n");
+
+            if (m_OcclusionManager == null)
             {
-                case DepthState.Active: return "Depth on";
-                case DepthState.Starting: return "Depth…";
-                case DepthState.Unsupported: return "No depth";
-                case DepthState.Off: return "Depth off";
-                default: return string.Empty;
+                builder.Append("Depth: no occlusion manager\n");
+                return;
             }
+
+            var descriptor = m_OcclusionManager.descriptor;
+            builder.Append("Env. depth: ")
+                .Append(descriptor == null ? "no subsystem" : descriptor.environmentDepthImageSupported.ToString())
+                .Append(" · mode ").Append(m_OcclusionManager.currentEnvironmentDepthMode.ToString())
+                .Append(m_OcclusionManager.environmentDepthTemporalSmoothingEnabled ? " (smoothed)" : string.Empty).Append('\n');
+            builder.Append("Depth texture: ");
+            if (m_LastDepthFrame < 0)
+                builder.Append("none received");
+            else
+                builder.Append(m_DepthDimensions.x).Append('x').Append(m_DepthDimensions.y).Append(' ').Append(m_DepthFormat)
+                    .Append(" · frames ").Append(m_DepthFrameCount)
+                    .Append(" · age ").Append(Time.frameCount - m_LastDepthFrame).Append("f");
+            builder.Append('\n');
+            builder.Append("Depth values: ");
+            if (m_ValidDepthFraction < 0f)
+                builder.Append("not sampled");
+            else
+                builder.Append(Mathf.RoundToInt(m_ValidDepthFraction * 100f)).Append("% valid · median ")
+                    .Append(m_MedianSampleDepth.ToString("F2")).Append(" m");
+            if (m_HasSyncDelta)
+                builder.Append(" · dt ").Append((m_LastSyncDeltaNs / 1e6).ToString("F1")).Append(" ms");
+            builder.Append('\n');
+            var inputs = CollectOcclusionInputs();
+            builder.Append("Background: ")
+                .Append(m_CameraBackground != null ? m_CameraBackground.currentRenderingMode.ToString() : "missing")
+                .Append(inputs.BackgroundAppliesKeywords ? " · depth keyword applied" : " · depth keyword NOT applied").Append('\n');
+            builder.Append("Occlusion: ").Append(m_LastDepth.ToString());
+            var label = OcclusionEvaluator.Label(m_LastDepth);
+            if (label.Length > 0)
+                builder.Append(" (").Append(label).Append(')');
+            builder.Append('\n');
         }
+
+        public static string DescribeDepth(DepthState depth) => OcclusionEvaluator.Label(depth);
 
         /// <summary>Pure mapping from AR Foundation state to user-facing status (unit tested).</summary>
         public static ExperienceStatus Describe(ARSessionState state, NotTrackingReason reason, int planeCount,
@@ -150,9 +347,9 @@ namespace ARInterior.AR
                 case ARSessionState.Ready:
                 case ARSessionState.SessionInitializing:
                     if (hasTrackedBefore)
-                        return new ExperienceStatus(ExperienceState.TrackingLimited, "Tracking lost",
+                        return new ExperienceStatus(ExperienceState.TrackingLimited, "Tracking Limited",
                             DescribeReason(reason, true), planeCount);
-                    return new ExperienceStatus(ExperienceState.Scanning, "Initialising tracking…",
+                    return new ExperienceStatus(ExperienceState.Scanning, "Initializing tracking…",
                         DescribeReason(reason, false), planeCount);
                 case ARSessionState.SessionTracking:
                     if (planeCount == 0)

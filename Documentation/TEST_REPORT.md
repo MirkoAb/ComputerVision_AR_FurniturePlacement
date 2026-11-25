@@ -26,6 +26,29 @@ Statuses: **PASSED** = executed and passed, **FAILED** = executed and failed, **
 | v1.1 fixes: depth state in the status pill, world anchors + re-anchoring on anchor removal, version 1.1.0 — compile, validator, EditMode (+5 new cases), PlayMode, APK | **NOT RUN** | changed after the 2026-11-20 run; re-run the pipeline |
 | v1.1 fixes on a physical phone (status shows `Depth on` / `No depth`; furniture stays in place) | **NOT RUN** | requires the user's device |
 
+| v1.1.0 fixes (depth state, world anchors) — setup, validator, EditMode, PlayMode, APK (`run_pipeline.command`, 2026-11-23) | PASSED | logs in `Builds/ci`: 0 compile errors, validation passed, EditMode **73 / 73**, PlayMode **21** + 2 skipped by design, APK 35 446 160 bytes, SHA-256 `0f05f943…72cb6a` (backed up to `Builds/Archive/v1.1.0/`) |
+| v1.1.0 on a physical phone | **NOT RUN** | no device results reported for this APK |
+| **v1.2.0** — compile, setup, validator, EditMode (+30 new cases, expected 103), PlayMode (+4 new tests, expected 25 + 2 skipped), APK | **NOT RUN** | code written 2026-11-25; Claude's shell cannot run Unity — run `Builds/ci/run_pipeline.command` |
+| **v1.2.0** on Galaxy S25 Ultra (checklist A–H) | **NOT RUN** | see [DEVICE_TEST_CHECKLIST.md](DEVICE_TEST_CHECKLIST.md) |
+
+### v1.2.0 root-cause analysis (code inspection, 2026-11-25)
+
+**Occlusion.** Verified by reading the installed package sources and the 2026-11-23 build log: ARCore background
+shader writes `gl_FragDepth` from `_EnvironmentDepth` when `ARCORE_ENVIRONMENT_DEPTH_ENABLED` is set (4/4 variants
+kept in the build), `ARCameraBackground` applies the occlusion frame's textures/keywords, background renders
+Before Opaques, renderer feature present once, GLES3 only, depth priming off, all furniture/PlaneGrid/outline shaders
+use `ZTest LEqual`, `ARCoreSettings` Depth = Optional, occlusion manager on the AR camera (Best, smoothing).
+No defect found in this chain. The 2026-11-20 device failure (furniture **and** plane grid over the hand) means no
+depth reached the depth buffer at all — consistent with depth frames not arriving or the keyword not being applied
+on that device/session; which of these is true can only be seen on the device. v1.2.0 therefore adds runtime
+evidence (diagnostics panel + logcat) instead of speculative shader changes. Status: **root cause unconfirmed**.
+
+**Drift.** Four code defects that move furniture without the user intending it (see CHANGELOG 1.2.0 → Fixed):
+unbounded horizon intersection during drags, nearest-plane jumps onto table tops, world-space restore after the
+anchor was corrected, and anchor re-creation during tracking loss / no retry after failure. The plane-anchor drift
+(1.0.0) was already fixed in 1.1.0 (world anchors). Whether these were *all* causes of the observed drift requires
+device tests A, B, F, G, H.
+
 ## How to reproduce
 
 ```bash

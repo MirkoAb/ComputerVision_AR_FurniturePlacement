@@ -37,6 +37,18 @@ namespace ARInterior.Interaction
 
         public abstract bool TryRaycast(Vector2 screenPosition, out SurfaceHit hit);
 
+        /// <summary>
+        /// Raycast that prefers a surface whose height is within <paramref name="tolerance"/> of
+        /// <paramref name="preferredHeight"/> when several surfaces lie under the screen point (used while dragging).
+        /// </summary>
+        public virtual bool TryRaycast(Vector2 screenPosition, float preferredHeight, float tolerance, out SurfaceHit hit) =>
+            TryRaycast(screenPosition, out hit);
+
+        /// <summary>Appends human-readable runtime diagnostics (anchors, surfaces) for the diagnostics panel.</summary>
+        public virtual void AppendDiagnostics(System.Text.StringBuilder builder)
+        {
+        }
+
         /// <summary>Called after placement or a surface drag: keep <paramref name="item"/> attached to <paramref name="surface"/>.</summary>
         public virtual void AttachToSurface(PlacedFurniture item, Component surface) => ParentToRoot(item);
 

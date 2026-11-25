@@ -21,6 +21,11 @@ namespace ARInterior.Interaction
         TransformAxis m_RotationAxis;
         Vector3 m_StartPosition;
         Quaternion m_StartRotation;
+        // The start pose is also kept relative to the parent (an AR anchor). The anchor's pose is corrected by the AR
+        // session while a gesture runs; restoring the stale world pose would make the item jump.
+        Transform m_StartParent;
+        Vector3 m_StartLocalPosition;
+        Quaternion m_StartLocalRotation;
         float m_StartScale;
         float m_AccumulatedDegrees;
 
@@ -63,6 +68,9 @@ namespace ARInterior.Interaction
             var t = target.transform;
             m_StartPosition = t.position;
             m_StartRotation = t.rotation;
+            m_StartParent = t.parent;
+            m_StartLocalPosition = t.localPosition;
+            m_StartLocalRotation = t.localRotation;
             m_StartScale = t.localScale.x;
             m_AccumulatedDegrees = 0f;
             target.Destroyed += OnTargetDestroyed;
@@ -150,7 +158,10 @@ namespace ARInterior.Interaction
             if (restoreStartPose && target != null && !target.IsBeingDestroyed)
             {
                 var t = target.transform;
-                t.SetPositionAndRotation(m_StartPosition, m_StartRotation);
+                if (t.parent == m_StartParent && m_StartParent != null)
+                    t.SetLocalPositionAndRotation(m_StartLocalPosition, m_StartLocalRotation);
+                else
+                    t.SetPositionAndRotation(m_StartPosition, m_StartRotation);
                 t.localScale = Vector3.one * m_StartScale;
                 TransformChanged?.Invoke(target);
             }
@@ -168,6 +179,7 @@ namespace ARInterior.Interaction
             m_Owner = null;
             m_Kind = ManipulationKind.None;
             m_AccumulatedDegrees = 0f;
+            m_StartParent = null;
         }
 
         void OnTargetDestroyed(PlacedFurniture destroyed)
