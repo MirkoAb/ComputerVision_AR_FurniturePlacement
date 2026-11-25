@@ -88,11 +88,13 @@ namespace ARInterior.EditorTools.Setup
 
             // Diagnostics panel: hidden by default, touch-transparent so it never blocks the scene.
             var diagnosticsPanel = CreatePanel("Diagnostics Panel", safeArea, style, new Color(0f, 0f, 0f, 0.72f), false);
-            Anchor(diagnosticsPanel, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -344f), new Vector2(760f, 360f));
+            Anchor(diagnosticsPanel, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -344f), new Vector2(760f, 420f));
             var diagnosticsLabel = CreateText("Diagnostics Label", diagnosticsPanel, style, "Diagnostics", 22f, FontStyles.Normal, TextAlignmentOptions.TopLeft, Color.white);
-            Anchor(diagnosticsLabel.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-32f, -28f));
             diagnosticsLabel.textWrappingMode = TextWrappingModes.Normal;
             diagnosticsLabel.overflowMode = TextOverflowModes.Truncate;
+            Anchor(diagnosticsLabel.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, 30f), new Vector2(-32f, -88f));
+            var smoothingButton = CreateTextButton("Depth Smoothing Button", diagnosticsPanel, style, "Smoothing: on", 24f, ChipIdle, Accent, Color.white, AccentText);
+            Anchor((RectTransform)smoothingButton.transform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 12f), new Vector2(240f, 56f));
             diagnosticsPanel.gameObject.SetActive(false);
 
             var selectionLabel = CreateText("Selection Label", topBar, style, "Nothing selected", 28f, FontStyles.Normal, TextAlignmentOptions.MidlineRight, new Color(1f, 1f, 1f, 0.85f));
@@ -231,6 +233,7 @@ namespace ARInterior.EditorTools.Setup
             SerializedFields.Set(hud, "m_DiagnosticsButton", diagnosticsButton);
             SerializedFields.Set(hud, "m_DiagnosticsPanel", diagnosticsPanel.gameObject);
             SerializedFields.Set(hud, "m_DiagnosticsLabel", diagnosticsLabel);
+            SerializedFields.Set(hud, "m_DepthSmoothingButton", smoothingButton);
             SerializedFields.SetString(hud, "m_AlternateSceneName", alternateSceneName);
 
             // Only the active tool's options are visible at runtime; start in Select mode.

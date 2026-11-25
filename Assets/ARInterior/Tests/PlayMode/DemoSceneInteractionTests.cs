@@ -521,6 +521,10 @@ namespace ARInterior.Tests
             var label = m_Hud.GetComponentsInChildren<TMPro.TMP_Text>(true).First(t => t.name == "Diagnostics Label");
             StringAssert.Contains("Demo mode", label.text);
             StringAssert.Contains("Placed items", label.text);
+            var smoothing = m_Hud.GetComponentsInChildren<HudButton>(true).First(b => b.name == "Depth Smoothing Button");
+            Assert.IsTrue(m_Hud.BoundButtons.Contains(smoothing.Button));
+            smoothing.Button.onClick.Invoke();
+            StringAssert.Contains("AR mode", m_Interaction.ActiveMessage, "Demo has no depth: the button explains instead of failing silently");
             button.Button.onClick.Invoke();
             Assert.IsFalse(m_Hud.DiagnosticsVisible);
         }

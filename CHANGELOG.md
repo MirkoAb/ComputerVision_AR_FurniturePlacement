@@ -35,6 +35,10 @@
   diagnostics toggle (Demo PlayMode); occlusion configuration + “never Active without depth” (MainARScene PlayMode).
 - `Documentation/DEVICE_TEST_CHECKLIST.md` (Galaxy S25 Ultra, tests A–H).
 
+- Diagnostics: depth at the screen centre and nearest sampled depth (point the centre at a hand to see whether
+  ARCore's depth map contains it); "Smoothing: on/off" button to A/B test temporal smoothing at runtime.
+  Depth sampled every 0.5 s.
+
 ### Changed
 - Version 1.2.0, Android bundle version code 3. Previous APK backed up to `Builds/Archive/v1.1.0/`.
 - `ARSessionStatusProvider.Configure` also takes the `ARCameraBackground` (wired by `SceneBuilder`).

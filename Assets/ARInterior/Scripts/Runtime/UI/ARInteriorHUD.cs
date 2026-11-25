@@ -32,6 +32,7 @@ namespace ARInterior.UI
         [SerializeField] HudButton m_DiagnosticsButton;
         [SerializeField] GameObject m_DiagnosticsPanel;
         [SerializeField] TMP_Text m_DiagnosticsLabel;
+        [SerializeField] HudButton m_DepthSmoothingButton;
         [SerializeField, Range(0.1f, 2f)] float m_DiagnosticsRefreshInterval = 0.25f;
         [SerializeField] TMP_Text m_GuidanceLabel;
 
@@ -178,6 +179,7 @@ namespace ARInterior.UI
             Bind(m_ResetScaleButton, m_Interaction.ResetSelectedScale);
             Bind(m_SwitchSceneButton, SwitchScene);
             Bind(m_DiagnosticsButton, ToggleDiagnostics);
+            Bind(m_DepthSmoothingButton, ToggleDepthSmoothing);
             if (m_DiagnosticsPanel != null)
                 m_DiagnosticsPanel.SetActive(false);
 
@@ -223,6 +225,27 @@ namespace ARInterior.UI
                 m_DiagnosticsButton.SetActive(visible);
             if (visible)
                 RefreshDiagnostics();
+        }
+
+        /// <summary>A/B test for hand occlusion: smoothed depth is stable but slow to show moving objects.</summary>
+        public void ToggleDepthSmoothing()
+        {
+            if (!m_IsValid)
+                return;
+            if (!m_Status.TryToggleDepthSmoothing(out var enabled))
+            {
+                m_Interaction.ShowMessage("Depth smoothing can only be changed in AR mode on a device with depth");
+                return;
+            }
+
+            if (m_DepthSmoothingButton != null)
+            {
+                m_DepthSmoothingButton.SetLabel(enabled ? "Smoothing: on" : "Smoothing: off");
+                m_DepthSmoothingButton.SetActive(!enabled);
+            }
+
+            m_Interaction.ShowMessage(enabled ? "Depth smoothing on (stable, slower)" : "Depth smoothing off (raw, faster, more holes)");
+            RefreshDiagnostics();
         }
 
         void RefreshDiagnostics()

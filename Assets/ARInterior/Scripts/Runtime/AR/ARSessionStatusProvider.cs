@@ -25,7 +25,7 @@ namespace ARInterior.AR
         [SerializeField] ARCameraBackground m_CameraBackground;
         [SerializeField, Range(0.05f, 2f)] float m_PollInterval = 0.25f;
         [Tooltip("Seconds between sparse CPU samples of the depth image (validity check only, a few dozen pixels).")]
-        [SerializeField, Range(0.25f, 10f)] float m_DepthSampleInterval = 1f;
+        [SerializeField, Range(0.25f, 10f)] float m_DepthSampleInterval = 0.5f;
         [SerializeField, Range(3, 16)] int m_DepthSampleGrid = 7;
 
         const int k_StaleFrames = OcclusionEvaluator.DefaultStaleFrameThreshold;
@@ -47,6 +47,8 @@ namespace ARInterior.AR
         bool m_HasSyncDelta;
         float m_ValidDepthFraction = -1f;
         float m_MedianSampleDepth;
+        float m_CenterDepth = -1f;
+        float m_NearestDepth = -1f;
         Vector2Int m_DepthDimensions;
         string m_DepthFormat = "-";
         bool m_LoggedDepthInfo;
@@ -199,6 +201,9 @@ namespace ARInterior.AR
                 var data = plane.data;
                 var grid = Mathf.Clamp(m_DepthSampleGrid, 3, 16);
                 int valid = 0, total = 0;
+                var centerIndex = grid / 2;
+                m_CenterDepth = -1f;
+                m_NearestDepth = -1f;
                 for (var gy = 0; gy < grid; gy++)
                 {
                     var y = (int)((gy + 0.5f) / grid * image.height);
@@ -216,7 +221,13 @@ namespace ARInterior.AR
                             metres = (data[offset] | (data[offset + 1] << 8)) * 0.001f;
                         total++;
                         if (metres > 0f && !float.IsNaN(metres) && !float.IsInfinity(metres))
+                        {
                             m_SampleBuffer[valid++] = metres;
+                            if (m_NearestDepth < 0f || metres < m_NearestDepth)
+                                m_NearestDepth = metres;
+                            if (gx == centerIndex && gy == centerIndex)
+                                m_CenterDepth = metres;
+                        }
                     }
                 }
 
@@ -333,6 +344,10 @@ namespace ARInterior.AR
             if (m_HasSyncDelta)
                 builder.Append(" · dt ").Append((m_LastSyncDeltaNs / 1e6).ToString("F1")).Append(" ms");
             builder.Append('\n');
+            // Point the screen centre at a hand: if this stays at the floor/wall distance, ARCore's depth map does not
+            // contain the hand and nothing can be occluded by it.
+            builder.Append("Depth at centre: ").Append(m_CenterDepth < 0f ? "invalid" : m_CenterDepth.ToString("F2") + " m")
+                .Append(" · nearest ").Append(m_NearestDepth < 0f ? "-" : m_NearestDepth.ToString("F2") + " m").Append('\n');
             var inputs = CollectOcclusionInputs();
             builder.Append("Background: ")
                 .Append(m_CameraBackground != null ? m_CameraBackground.currentRenderingMode.ToString() : "missing")
@@ -345,6 +360,20 @@ namespace ARInterior.AR
         }
 
         public static string DescribeDepth(DepthState depth) => OcclusionEvaluator.Label(depth);
+
+        public override bool TryToggleDepthSmoothing(out bool enabled)
+        {
+            enabled = false;
+            if (m_OcclusionManager == null || m_OcclusionManager.subsystem == null)
+                return false;
+            var descriptor = m_OcclusionManager.descriptor;
+            if (descriptor == null || descriptor.environmentDepthTemporalSmoothingSupported != Supported.Supported)
+                return false;
+            enabled = !m_OcclusionManager.environmentDepthTemporalSmoothingRequested;
+            m_OcclusionManager.environmentDepthTemporalSmoothingRequested = enabled;
+            Debug.Log($"[ARInterior] Depth temporal smoothing requested: {enabled}", this);
+            return true;
+        }
 
         /// <summary>Pure mapping from AR Foundation state to user-facing status (unit tested).</summary>
         public static ExperienceStatus Describe(ARSessionState state, NotTrackingReason reason, int planeCount,

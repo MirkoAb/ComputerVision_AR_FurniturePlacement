@@ -44,6 +44,16 @@ PlayMode **FAILED** 3 / 27 (22 passed): `NullReferenceException` in `ARCameraBac
 `ARSessionStatusProvider.OnEnable` before the camera's `Awake` assigned its camera manager. Fix: the material is read
 only when `backgroundRenderingEnabled` (camera initialised and a frame received) and depth keywords exist. Run 3 PASSED.
 
+### v1.2.0 first device test (user, Galaxy S25 Ultra, 2026-11-25 17:08)
+
+Diagnostics: `Env. depth: Supported · mode Best (smoothed)`, `Depth texture: 160x90 DepthUint16 · frames 385 · age 1f`,
+`Depth values: 100% valid · median 1,80 m`, `Background: BeforeOpaques · depth keyword applied`,
+`Occlusion: Active`, FPS 30. Video: the hand does **not** hide the sofa or plane grid (**FAILED** for tests D/E), but the
+sofa's lower edge is cut raggedly by the real floor → real-world depth **is** in the depth buffer and furniture is
+depth-tested against it. Conclusion: the rendering chain works; ARCore's (smoothed, depth-from-motion, 160×90) depth
+map does not contain the close, moving hand (~25–40 cm). Next: "Depth at centre" readout + smoothing toggle to
+confirm on the device; static-object test C.
+
 ### v1.2.0 root-cause analysis (code inspection, 2026-11-25)
 
 **Occlusion.** Verified by reading the installed package sources and the 2026-11-23 build log: ARCore background

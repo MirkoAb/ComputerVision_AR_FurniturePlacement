@@ -71,6 +71,11 @@
 29. Anchor creation/removal and tracking-loss recovery are not covered by automated tests (no XR simulation in the
     test setup); only the pure policy and the no-anchor fallback are tested.
 
+30. Device test 2026-11-25: occlusion pipeline confirmed working (floor cuts the sofa base), but a hand close to the
+    phone is not in ARCore's depth map and therefore does not occlude. Galaxy S25 Ultra has no ToF sensor; ARCore depth
+    is most reliable at 0.5–5 m and for static surfaces. The ragged contact edge between furniture and floor is the
+    same depth noise (160×90 depth, upscaled).
+
 ## Unresolved defects
 
 None known at delivery time. Defects found and fixed during development are listed in
