@@ -31,6 +31,7 @@ namespace ARInterior.AR
         const int k_StaleFrames = OcclusionEvaluator.DefaultStaleFrameThreshold;
 
         ARCameraManager m_CameraManager;
+        bool m_OcclusionSubscribed;
         float m_NextPoll;
         float m_NextDepthSample;
         bool m_HasTrackedBefore;
@@ -76,8 +77,7 @@ namespace ARInterior.AR
             ARSession.stateChanged += OnSessionStateChanged;
             if (m_PlaneManager != null)
                 m_PlaneManager.trackablesChanged.AddListener(OnPlanesChanged);
-            if (m_OcclusionManager != null)
-                m_OcclusionManager.frameReceived += OnOcclusionFrame;
+            UpdateOcclusionSubscription();
             if (m_CameraManager != null)
                 m_CameraManager.frameReceived += OnCameraFrame;
             Evaluate();
@@ -98,10 +98,26 @@ namespace ARInterior.AR
             ARSession.stateChanged -= OnSessionStateChanged;
             if (m_PlaneManager != null)
                 m_PlaneManager.trackablesChanged.RemoveListener(OnPlanesChanged);
-            if (m_OcclusionManager != null)
-                m_OcclusionManager.frameReceived -= OnOcclusionFrame;
+            SetOcclusionSubscription(false);
             if (m_CameraManager != null)
                 m_CameraManager.frameReceived -= OnCameraFrame;
+        }
+
+        // AR Foundation 6.6 raises a final frameReceived when the occlusion manager is disabled and dereferences its
+        // subsystem without a null check, so a listener attached while no occlusion subsystem exists (Editor, devices
+        // without ARCore) causes a NullReferenceException. Listen only while a subsystem is running.
+        void UpdateOcclusionSubscription() =>
+            SetOcclusionSubscription(m_OcclusionManager != null && m_OcclusionManager.subsystem != null);
+
+        void SetOcclusionSubscription(bool subscribe)
+        {
+            if (m_OcclusionManager == null || subscribe == m_OcclusionSubscribed)
+                return;
+            if (subscribe)
+                m_OcclusionManager.frameReceived += OnOcclusionFrame;
+            else
+                m_OcclusionManager.frameReceived -= OnOcclusionFrame;
+            m_OcclusionSubscribed = subscribe;
         }
 
         void Update()
@@ -115,6 +131,7 @@ namespace ARInterior.AR
             if (Time.unscaledTime < m_NextPoll)
                 return;
             m_NextPoll = Time.unscaledTime + m_PollInterval;
+            UpdateOcclusionSubscription();
             Evaluate();
         }
 
