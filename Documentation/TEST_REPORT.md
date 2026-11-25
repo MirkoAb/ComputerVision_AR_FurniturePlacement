@@ -31,6 +31,14 @@ Statuses: **PASSED** = executed and passed, **FAILED** = executed and failed, **
 | **v1.2.0** — compile, setup, validator, EditMode (+30 new cases, expected 103), PlayMode (+4 new tests, expected 25 + 2 skipped), APK | **NOT RUN** | code written 2026-11-25; Claude's shell cannot run Unity — run `Builds/ci/run_pipeline.command` |
 | **v1.2.0** on Galaxy S25 Ultra (checklist A–H) | **NOT RUN** | see [DEVICE_TEST_CHECKLIST.md](DEVICE_TEST_CHECKLIST.md) |
 
+### v1.2.0 pipeline run 1 (2026-11-25 16:31)
+
+Compile, setup and validator PASSED; EditMode **103 / 103** PASSED; PlayMode **FAILED** 2 / 27 (23 passed,
+2 skipped by design), build skipped. Both failures: `NullReferenceException` in `AROcclusionManager.OnDisable →
+InvokeFrameReceivedDefault` (AR Foundation dereferences a null subsystem when a `frameReceived` listener exists).
+Fix: `ARSessionStatusProvider` subscribes only while an occlusion subsystem exists. All 4 new PlayMode tests passed.
+Re-run pending.
+
 ### v1.2.0 root-cause analysis (code inspection, 2026-11-25)
 
 **Occlusion.** Verified by reading the installed package sources and the 2026-11-23 build log: ARCore background
