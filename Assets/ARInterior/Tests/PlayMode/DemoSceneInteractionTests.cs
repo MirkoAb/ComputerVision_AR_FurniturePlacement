@@ -109,7 +109,7 @@ namespace ARInterior.Tests
             Assert.GreaterOrEqual(buttons.Length, 20);
             foreach (var button in buttons)
                 Assert.IsTrue(m_Hud.BoundButtons.Contains(button), $"Button '{button.name}' has no runtime action");
-            Assert.AreEqual(5, m_Placement.Catalog.Items.Count);
+            Assert.AreEqual(10, m_Placement.Catalog.Items.Count);
         }
 
         [Test]

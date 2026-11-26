@@ -17,7 +17,7 @@ provided in the repository.
 | AR | AR Session, camera background (URP `ARBackgroundRendererFeature`), horizontal plane detection with a grid + boundary visualiser, raycast placement on planes, one AR anchor per placed item (re-anchored only after a move) |
 | Guidance | Status pill (checking / installing / scanning / tracking · N surfaces / tracking lost / not supported / demo) and a guidance banner with the most useful next step |
 | Tracking loss | Interaction is blocked, the active gesture is cancelled and the item restored, furniture stays anchored; the banner explains the reason (too dark, too fast, few features …) |
-| Furniture | Modern Chair, Dining Table, Sofa, Floor Lamp, Bookshelf — procedural multi-part models with real dimensions, floor pivots, box colliders, URP materials with generated textures, prefabs and catalogue thumbnails |
+| Furniture | Modern Chair, Dining Table, Sofa, Floor Lamp, Bookshelf, Armchair, Coffee Table, Double Bed, Wardrobe, Potted Plant — procedural multi-part models with real dimensions, floor pivots, box colliders, URP materials with generated textures, prefabs and catalogue thumbnails |
 | Selection | Tap to select, tap empty space to deselect; #FFB000 screen-space outline (stencil + inverted hull) in URP at runtime |
 | Move | Drag along the detected surface; axis-constrained moves (X/Y/Z chips) and draggable X/Y/Z gizmo handles |
 | Rotate | Rotation around the chosen local axis (X/Y/Z), smooth or 15° snapping |

@@ -22,12 +22,16 @@ namespace ARInterior.Tests
         }
 
         [Test]
-        public void Catalogue_HasFiveDistinctResolvableModels()
+        public void Catalogue_HasTenDistinctResolvableModels()
         {
             var catalog = LoadCatalog();
             CollectionAssert.IsEmpty(catalog.Validate());
             Assert.GreaterOrEqual(catalog.Items.Count, 5);
-            var expected = new[] { "Modern Chair", "Dining Table", "Sofa", "Floor Lamp", "Bookshelf" };
+            var expected = new[]
+            {
+                "Modern Chair", "Dining Table", "Sofa", "Floor Lamp", "Bookshelf",
+                "Armchair", "Coffee Table", "Double Bed", "Wardrobe", "Potted Plant"
+            };
             CollectionAssert.AreEquivalent(expected, catalog.Items.Select(i => i.DisplayName).ToArray());
             Assert.AreEqual(catalog.Items.Count, catalog.Items.Select(i => i.Prefab).Distinct().Count(), "Each entry needs its own prefab");
             foreach (var item in catalog.Items)
@@ -69,7 +73,12 @@ namespace ARInterior.Tests
                 { FurnitureFactory.DiningTableId, new Vector3(1.60f, 0.75f, 0.90f) },
                 { FurnitureFactory.SofaId, new Vector3(2.00f, 0.85f, 0.90f) },
                 { FurnitureFactory.FloorLampId, new Vector3(0.44f, 1.65f, 0.44f) },
-                { FurnitureFactory.BookshelfId, new Vector3(0.80f, 1.80f, 0.30f) }
+                { FurnitureFactory.BookshelfId, new Vector3(0.80f, 1.80f, 0.30f) },
+                { FurnitureFactory.ArmchairId, new Vector3(0.80f, 0.85f, 0.82f) },
+                { FurnitureFactory.CoffeeTableId, new Vector3(1.10f, 0.42f, 0.60f) },
+                { FurnitureFactory.DoubleBedId, new Vector3(1.65f, 1.00f, 2.10f) },
+                { FurnitureFactory.WardrobeId, new Vector3(1.00f, 2.00f, 0.60f) },
+                { FurnitureFactory.PottedPlantId, new Vector3(0.50f, 1.20f, 0.50f) }
             };
             foreach (var model in FurnitureFactory.CreateAll())
             {

@@ -61,7 +61,7 @@ namespace ARInterior.EditorTools.Modeling
     }
 
     /// <summary>
-    /// Procedural definitions of the five catalogue models. Units are metres; the pivot is the centre of
+    /// Procedural definitions of the ten catalogue models. Units are metres; the pivot is the centre of
     /// the footprint at floor level and the front of each model faces +Z.
     /// </summary>
     public static class FurnitureFactory
@@ -71,6 +71,11 @@ namespace ARInterior.EditorTools.Modeling
         public const string SofaId = "sofa";
         public const string FloorLampId = "floor-lamp";
         public const string BookshelfId = "bookshelf";
+        public const string ArmchairId = "armchair";
+        public const string CoffeeTableId = "coffee-table";
+        public const string DoubleBedId = "double-bed";
+        public const string WardrobeId = "wardrobe";
+        public const string PottedPlantId = "potted-plant";
 
         public static List<FurnitureModel> CreateAll() => new List<FurnitureModel>
         {
@@ -78,7 +83,12 @@ namespace ARInterior.EditorTools.Modeling
             DiningTable(),
             Sofa(),
             FloorLamp(),
-            Bookshelf()
+            Bookshelf(),
+            Armchair(),
+            CoffeeTable(),
+            DoubleBed(),
+            Wardrobe(),
+            PottedPlant()
         };
 
         public static FurnitureModel ModernChair()
@@ -305,6 +315,190 @@ namespace ARInterior.EditorTools.Modeling
             return model;
         }
 
+        public static FurnitureModel Armchair()
+        {
+            var model = new FurnitureModel
+            {
+                Id = ArmchairId,
+                DisplayName = "Armchair",
+                Description = "Deep lounge armchair in grey fabric on walnut legs.",
+                Dimensions = new Vector3(0.80f, 0.85f, 0.82f),
+                MinScale = 0.6f,
+                MaxScale = 1.5f
+            };
+
+            var legs = model.AddPart("Legs", MaterialKeys.WoodWalnut).Geometry;
+            foreach (var sx in new[] { -1f, 1f })
+            {
+                foreach (var sz in new[] { -1f, 1f })
+                    legs.AddFrustum(new Vector3(sx * 0.33f, 0f, sz * 0.32f), 0.016f, 0.022f, 0.12f, 14, true, true,
+                        Quaternion.identity);
+            }
+
+            model.AddPart("Base", MaterialKeys.FabricGrey).Geometry
+                .AddRoundedBox(new Vector3(0f, 0.25f, 0f), new Vector3(0.80f, 0.26f, 0.82f), 0.04f, 3);
+
+            var arms = model.AddPart("Armrests", MaterialKeys.FabricGrey).Geometry;
+            foreach (var sx in new[] { -1f, 1f })
+                arms.AddRoundedBox(new Vector3(sx * 0.34f, 0.50f, 0.02f), new Vector3(0.12f, 0.30f, 0.78f), 0.05f, 4);
+
+            var backTilt = Quaternion.Euler(-8f, 0f, 0f);
+            model.AddPart("Backrest", MaterialKeys.FabricGrey).Geometry
+                .AddRoundedBox(new Vector3(0f, 0.60f, -0.30f), new Vector3(0.56f, 0.48f, 0.16f), 0.05f, 4, backTilt);
+
+            model.AddPart("SeatCushion", MaterialKeys.FabricGreyLight).Geometry
+                .AddRoundedBox(new Vector3(0f, 0.43f, 0.06f), new Vector3(0.56f, 0.12f, 0.62f), 0.05f, 4);
+
+            model.AddPart("BackCushion", MaterialKeys.FabricGreyLight).Geometry
+                .AddRoundedBox(new Vector3(0f, 0.63f, -0.19f), new Vector3(0.52f, 0.34f, 0.12f), 0.05f, 4,
+                    Quaternion.Euler(-12f, 0f, 0f));
+
+            return model;
+        }
+
+        public static FurnitureModel CoffeeTable()
+        {
+            var model = new FurnitureModel
+            {
+                Id = CoffeeTableId,
+                DisplayName = "Coffee Table",
+                Description = "Low oak coffee table with a lower shelf.",
+                Dimensions = new Vector3(1.10f, 0.42f, 0.60f),
+                MinScale = 0.5f,
+                MaxScale = 1.6f
+            };
+
+            model.AddPart("Tabletop", MaterialKeys.WoodOak).Geometry
+                .AddRoundedBox(new Vector3(0f, 0.40f, 0f), new Vector3(1.10f, 0.04f, 0.60f), 0.012f, 3);
+
+            var legs = model.AddPart("Legs", MaterialKeys.MetalBlack).Geometry;
+            foreach (var sx in new[] { -1f, 1f })
+            {
+                foreach (var sz in new[] { -1f, 1f })
+                    legs.AddBox(new Vector3(sx * 0.50f, 0.19f, sz * 0.25f), new Vector3(0.04f, 0.38f, 0.04f));
+            }
+
+            model.AddPart("Shelf", MaterialKeys.WoodWalnut).Geometry
+                .AddBox(new Vector3(0f, 0.12f, 0f), new Vector3(0.96f, 0.02f, 0.48f));
+
+            // Stacked books on the lower shelf.
+            model.AddPart("BooksNavy", MaterialKeys.BookNavy).Geometry
+                .AddBox(new Vector3(-0.25f, 0.145f, 0.04f), new Vector3(0.24f, 0.03f, 0.30f));
+            model.AddPart("BooksRed", MaterialKeys.BookRed).Geometry
+                .AddBox(new Vector3(-0.24f, 0.17f, 0.03f), new Vector3(0.20f, 0.02f, 0.27f), Quaternion.Euler(0f, 8f, 0f));
+
+            return model;
+        }
+
+        public static FurnitureModel DoubleBed()
+        {
+            var model = new FurnitureModel
+            {
+                Id = DoubleBedId,
+                DisplayName = "Double Bed",
+                Description = "160 × 200 cm bed with an upholstered headboard.",
+                Dimensions = new Vector3(1.65f, 1.00f, 2.10f),
+                MinScale = 0.5f,
+                MaxScale = 1.3f
+            };
+
+            var legs = model.AddPart("Legs", MaterialKeys.WoodWalnut).Geometry;
+            foreach (var sx in new[] { -1f, 1f })
+            {
+                foreach (var sz in new[] { -1f, 1f })
+                    legs.AddCylinder(new Vector3(sx * 0.76f, 0f, sz * 0.96f), 0.03f, 0.08f, 16);
+            }
+
+            model.AddPart("Frame", MaterialKeys.WoodWalnut).Geometry
+                .AddRoundedBox(new Vector3(0f, 0.20f, 0.03f), new Vector3(1.65f, 0.24f, 2.04f), 0.02f, 3);
+
+            model.AddPart("Headboard", MaterialKeys.FabricGrey).Geometry
+                .AddRoundedBox(new Vector3(0f, 0.60f, -1.01f), new Vector3(1.65f, 0.80f, 0.08f), 0.03f, 4);
+
+            model.AddPart("Mattress", MaterialKeys.BeddingWhite).Geometry
+                .AddRoundedBox(new Vector3(0f, 0.42f, 0.04f), new Vector3(1.56f, 0.20f, 1.96f), 0.05f, 4);
+
+            model.AddPart("Duvet", MaterialKeys.BeddingBlue).Geometry
+                .AddRoundedBox(new Vector3(0f, 0.545f, 0.28f), new Vector3(1.60f, 0.07f, 1.44f), 0.03f, 4);
+
+            var pillows = model.AddPart("Pillows", MaterialKeys.BeddingWhite).Geometry;
+            foreach (var sx in new[] { -1f, 1f })
+                pillows.AddRoundedBox(new Vector3(sx * 0.38f, 0.60f, -0.74f), new Vector3(0.62f, 0.14f, 0.38f), 0.06f, 4,
+                    Quaternion.Euler(-15f, 0f, 0f));
+
+            return model;
+        }
+
+        public static FurnitureModel Wardrobe()
+        {
+            var model = new FurnitureModel
+            {
+                Id = WardrobeId,
+                DisplayName = "Wardrobe",
+                Description = "Two-door oak wardrobe with brass handles.",
+                Dimensions = new Vector3(1.00f, 2.00f, 0.60f),
+                MinScale = 0.5f,
+                MaxScale = 1.2f
+            };
+
+            model.AddPart("Plinth", MaterialKeys.MetalBlack).Geometry
+                .AddBox(new Vector3(0f, 0.04f, -0.01f), new Vector3(0.96f, 0.08f, 0.52f));
+
+            var carcass = model.AddPart("Carcass", MaterialKeys.WoodOak).Geometry;
+            carcass.AddBox(new Vector3(-0.49f, 1.00f, -0.01f), new Vector3(0.02f, 2.00f, 0.56f));
+            carcass.AddBox(new Vector3(0.49f, 1.00f, -0.01f), new Vector3(0.02f, 2.00f, 0.56f));
+            carcass.AddBox(new Vector3(0f, 1.99f, -0.01f), new Vector3(0.96f, 0.02f, 0.56f));
+            carcass.AddBox(new Vector3(0f, 0.09f, -0.01f), new Vector3(0.96f, 0.02f, 0.56f));
+
+            model.AddPart("BackPanel", MaterialKeys.WoodWalnut).Geometry
+                .AddBox(new Vector3(0f, 1.04f, -0.284f), new Vector3(0.96f, 1.90f, 0.012f));
+
+            var doors = model.AddPart("Doors", MaterialKeys.WoodOakLight).Geometry;
+            foreach (var sx in new[] { -1f, 1f })
+                doors.AddRoundedBox(new Vector3(sx * 0.2475f, 1.045f, 0.28f), new Vector3(0.485f, 1.89f, 0.02f), 0.004f, 2);
+
+            var handles = model.AddPart("Handles", MaterialKeys.MetalBrass).Geometry;
+            foreach (var sx in new[] { -1f, 1f })
+                handles.AddCylinder(new Vector3(sx * 0.045f, 0.88f, 0.30f), 0.008f, 0.26f, 12);
+
+            return model;
+        }
+
+        public static FurnitureModel PottedPlant()
+        {
+            var model = new FurnitureModel
+            {
+                Id = PottedPlantId,
+                DisplayName = "Potted Plant",
+                Description = "Ficus in a terracotta pot.",
+                Dimensions = new Vector3(0.50f, 1.20f, 0.50f),
+                MinScale = 0.5f,
+                MaxScale = 1.6f
+            };
+
+            model.AddPart("Pot", MaterialKeys.Terracotta).Geometry
+                .AddFrustum(Vector3.zero, 0.15f, 0.19f, 0.34f, 40, true, false, Quaternion.identity, true);
+
+            model.AddPart("Rim", MaterialKeys.Terracotta).Geometry
+                .AddFrustum(new Vector3(0f, 0.33f, 0f), 0.20f, 0.20f, 0.05f, 40, false, false, Quaternion.identity, true);
+
+            model.AddPart("Soil", MaterialKeys.Soil).Geometry
+                .AddCylinder(new Vector3(0f, 0.32f, 0f), 0.185f, 0.035f, 32);
+
+            model.AddPart("Trunk", MaterialKeys.WoodWalnut).Geometry
+                .AddFrustum(new Vector3(0f, 0.34f, 0f), 0.024f, 0.014f, 0.48f, 12, false, true, Quaternion.identity);
+
+            var leaves = model.AddPart("Foliage", MaterialKeys.PlantGreen).Geometry;
+            leaves.AddSphere(new Vector3(0f, 0.95f, 0f), 0.25f, 20, 12);
+            leaves.AddSphere(new Vector3(0.10f, 0.82f, 0.08f), 0.14f, 16, 10);
+
+            var leavesLight = model.AddPart("FoliageLight", MaterialKeys.PlantGreenLight).Geometry;
+            leavesLight.AddSphere(new Vector3(-0.11f, 0.86f, -0.07f), 0.13f, 16, 10);
+            leavesLight.AddSphere(new Vector3(0.05f, 1.05f, 0.10f), 0.12f, 16, 10);
+
+            return model;
+        }
+
         /// <summary>Tapered round strut between two points (chair legs).</summary>
         static void AddStrut(MeshBuilder builder, Vector3 from, Vector3 to, float bottomRadius, float topRadius, int segments)
         {
@@ -331,5 +525,14 @@ namespace ARInterior.EditorTools.Modeling
         public const string BookCream = "BookCream";
         public const string BookGreen = "BookGreen";
         public const string CeramicWhite = "CeramicWhite";
+        public const string FabricGrey = "FabricGrey";
+        public const string FabricGreyLight = "FabricGreyLight";
+        public const string BeddingWhite = "BeddingWhite";
+        public const string BeddingBlue = "BeddingBlue";
+        public const string WoodOakLight = "WoodOakLight";
+        public const string Terracotta = "Terracotta";
+        public const string Soil = "Soil";
+        public const string PlantGreen = "PlantGreen";
+        public const string PlantGreenLight = "PlantGreenLight";
     }
 }

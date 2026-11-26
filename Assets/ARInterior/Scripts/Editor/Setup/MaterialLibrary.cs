@@ -50,7 +50,16 @@ namespace ARInterior.EditorTools.Setup
             new LitSpec { Key = MaterialKeys.BookNavy, Texture = FabricTexture, Color = new Color(0.15f, 0.21f, 0.38f), Smoothness = 0.25f, Tiling = new Vector2(8f, 8f) },
             new LitSpec { Key = MaterialKeys.BookCream, Texture = FabricTexture, Color = new Color(0.88f, 0.82f, 0.68f), Smoothness = 0.25f, Tiling = new Vector2(8f, 8f) },
             new LitSpec { Key = MaterialKeys.BookGreen, Texture = FabricTexture, Color = new Color(0.21f, 0.40f, 0.29f), Smoothness = 0.25f, Tiling = new Vector2(8f, 8f) },
-            new LitSpec { Key = MaterialKeys.CeramicWhite, Color = new Color(0.95f, 0.95f, 0.93f), Smoothness = 0.8f }
+            new LitSpec { Key = MaterialKeys.CeramicWhite, Color = new Color(0.95f, 0.95f, 0.93f), Smoothness = 0.8f },
+            new LitSpec { Key = MaterialKeys.FabricGrey, Texture = FabricTexture, Color = new Color(0.45f, 0.46f, 0.48f), Smoothness = 0.12f, Tiling = new Vector2(6f, 6f) },
+            new LitSpec { Key = MaterialKeys.FabricGreyLight, Texture = FabricTexture, Color = new Color(0.62f, 0.63f, 0.65f), Smoothness = 0.12f, Tiling = new Vector2(6f, 6f) },
+            new LitSpec { Key = MaterialKeys.BeddingWhite, Texture = LinenTexture, Color = new Color(0.95f, 0.94f, 0.91f), Smoothness = 0.1f, Tiling = new Vector2(4f, 4f) },
+            new LitSpec { Key = MaterialKeys.BeddingBlue, Texture = LinenTexture, Color = new Color(0.36f, 0.48f, 0.66f), Smoothness = 0.1f, Tiling = new Vector2(4f, 4f) },
+            new LitSpec { Key = MaterialKeys.WoodOakLight, Texture = WoodOakTexture, Color = new Color(0.95f, 0.82f, 0.64f), Smoothness = 0.4f, Tiling = new Vector2(1f, 2f) },
+            new LitSpec { Key = MaterialKeys.Terracotta, Color = new Color(0.72f, 0.38f, 0.24f), Smoothness = 0.2f },
+            new LitSpec { Key = MaterialKeys.Soil, Color = new Color(0.22f, 0.15f, 0.10f), Smoothness = 0.05f },
+            new LitSpec { Key = MaterialKeys.PlantGreen, Color = new Color(0.18f, 0.42f, 0.17f), Smoothness = 0.3f },
+            new LitSpec { Key = MaterialKeys.PlantGreenLight, Color = new Color(0.33f, 0.58f, 0.25f), Smoothness = 0.3f }
         };
 
         public const string DemoFloorKey = "DemoFloor";

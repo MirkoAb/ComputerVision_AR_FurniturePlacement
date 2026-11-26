@@ -21,7 +21,7 @@ button (top right, highlighted) opens the virtual room.
 | Guidance banner | The next useful step or the reason tracking is limited (touches pass through it) |
 | Tool bar (right) | **Select**, **Move**, **Rotate**, **Scale**, **Delete** |
 | Tool options (above catalogue) | Move: *Floor / X / Y / Z*; Rotate: *X / Y / Z* + *Snap 15° On/Off*; Scale: *Size %* + *Reset size* |
-| Catalogue (bottom) | Modern Chair, Dining Table, Sofa, Floor Lamp, Bookshelf — scroll sideways |
+| Catalogue (bottom) | Modern Chair, Dining Table, Sofa, Floor Lamp, Bookshelf, Armchair, Coffee Table, Double Bed, Wardrobe, Potted Plant — scroll sideways |
 
 ## 1. Scan the room
 

@@ -1,7 +1,7 @@
 # AR Interior Design
 
 Android augmented-reality furniture placement app (Unity + AR Foundation/ARCore), built for a university
-project demonstration. Scan a room, detect floor surfaces, place five furniture models, then select, move,
+project demonstration. Scan a room, detect floor surfaces, place ten furniture models, then select, move,
 rotate, scale and delete them. The selected object gets a yellow-orange (#FFB000) outline that is rendered
 by URP shaders at runtime, not an Editor gizmo.
 

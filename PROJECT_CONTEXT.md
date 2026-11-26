@@ -5,8 +5,8 @@
 > `Documentation/KNOWN_LIMITATIONS.md`; rules: `CLAUDE.md`.
 
 ## 1. Project Overview
-Android AR furniture-placement app (university demo). Scan room → detect horizontal planes → place 5 furniture
-models (Modern Chair, Dining Table, Sofa, Floor Lamp, Bookshelf) → select (outline #FFB000), move (floor drag or
+Android AR furniture-placement app (university demo). Scan room → detect horizontal planes → place 10 furniture
+models (Modern Chair, Dining Table, Sofa, Floor Lamp, Bookshelf, Armchair, Coffee Table, Double Bed, Wardrobe, Potted Plant) → select (outline #FFB000), move (floor drag or
 X/Y/Z gizmo), rotate (optional 15° snap), scale (clamped), delete. Editor Demo mode reuses the same interaction code.
 
 ## 2. Tech Stack
@@ -37,7 +37,7 @@ Assemblies: `ARInterior.Runtime`, `ARInterior.Editor`, `ARInterior.Tests.EditMod
   `UIBuilder`, `FurnitureAssetBuilder`, `MaterialLibrary`, `PlatformSetup`, `RenderPipelineSetup`, `ProjectValidator`,
   `AndroidBuilder`.
 - `Assets/ARInterior/Scripts/Editor/Modeling/` — procedural meshes (`MeshBuilder`, `FurnitureFactory`), textures, icons, thumbnails.
-- `Assets/ARInterior/Scenes/` — `MainARScene`, `DemoScene` (generated). `Prefabs/Furniture/` — 5 prefabs.
+- `Assets/ARInterior/Scenes/` — `MainARScene`, `DemoScene` (generated). `Prefabs/Furniture/` — 10 prefabs.
   `Tests/` — EditMode, PlayMode.
 - `Documentation/` — full doc set. `Builds/Android/`, `Delivery/` — APK (+ source ZIP in `Delivery/`).
 
