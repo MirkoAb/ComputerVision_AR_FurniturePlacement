@@ -338,6 +338,10 @@ namespace ARInterior.AR
                 .Append(descriptor == null ? "no subsystem" : descriptor.environmentDepthImageSupported.ToString())
                 .Append(" · mode ").Append(m_OcclusionManager.currentEnvironmentDepthMode.ToString())
                 .Append(m_OcclusionManager.environmentDepthTemporalSmoothingEnabled ? " (smoothed)" : string.Empty).Append('\n');
+            if (descriptor != null && descriptor.humanSegmentationStencilImageSupported != Supported.Unsupported)
+                builder.Append("People: stencil ").Append(m_OcclusionManager.currentHumanStencilMode.ToString())
+                    .Append(" · depth ").Append(m_OcclusionManager.currentHumanDepthMode.ToString()).Append('\n');
+            builder.Append("Source: ").Append(m_OcclusionManager.currentOcclusionPreferenceMode.ToString()).Append('\n');
             builder.Append("Depth texture: ");
             if (m_LastDepthFrame < 0)
                 builder.Append("none received");
@@ -382,8 +386,36 @@ namespace ARInterior.AR
 
         public static string DescribeDepth(DepthState depth) => OcclusionEvaluator.Label(depth);
 
+        bool MarginMaterialActive =>
+            m_CameraBackground != null && m_CameraBackground.useCustomMaterial && m_CameraBackground.customMaterial != null &&
+            m_CameraBackground.customMaterial.HasProperty("_OcclusionMargin");
+
+        /// <summary>
+        /// Switches between environment depth (LiDAR scene depth on iOS, depth-from-motion on Android) and People
+        /// Occlusion (ARKit person segmentation: crisp hand/body masks). AR Foundation's background applies one source.
+        /// </summary>
+        public override bool TryToggleOcclusionSource(out string label)
+        {
+            label = string.Empty;
+            if (m_OcclusionManager == null || m_OcclusionManager.subsystem == null)
+                return false;
+            var descriptor = m_OcclusionManager.descriptor;
+            if (descriptor == null || descriptor.humanSegmentationStencilImageSupported != Supported.Supported)
+                return false;
+            var preferHuman = m_OcclusionManager.requestedOcclusionPreferenceMode != OcclusionPreferenceMode.PreferHumanOcclusion;
+            m_OcclusionManager.requestedOcclusionPreferenceMode = preferHuman
+                ? OcclusionPreferenceMode.PreferHumanOcclusion
+                : OcclusionPreferenceMode.PreferEnvironmentOcclusion;
+            label = preferHuman ? "People" : "Depth";
+            Debug.Log($"[ARInterior] Occlusion source: {m_OcclusionManager.requestedOcclusionPreferenceMode}", this);
+            return true;
+        }
+
         public override bool TryToggleOcclusionMargin(out bool enabled)
         {
+            enabled = false;
+            if (!MarginMaterialActive)
+                return false;
             m_UseOcclusionMargin = !m_UseOcclusionMargin;
             Shader.SetGlobalFloat(k_MarginScaleId, m_UseOcclusionMargin ? 1f : 0f);
             enabled = m_UseOcclusionMargin;

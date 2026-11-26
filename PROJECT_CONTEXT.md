@@ -13,7 +13,10 @@ X/Y/Z gizmo), rotate (optional 15° snap), scale (clamped), delete. Editor Demo 
 - Unity **6000.6.5f1** (not LTS), C#, URP 17.6.0, custom URP HLSL shaders.
 - AR Foundation 6.6.2, ARCore XR Plugin 6.6.2, XR Management 4.7.0.
 - Input System 1.20.1 (EnhancedTouch), uGUI + TextMeshPro 2.6.0, Unity Test Framework 1.8.0.
-- Android: arm64-v8a, minSdk 26, targetSdk 36, package `com.university.arinteriordesign`, debug keystore.
+- **Primary platform (1.3.0): iOS / iPhone with LiDAR** — Apple ARKit XR Plugin 6.6.2, Xcode 26+ required, iOS 16.0+,
+  bundle id `com.university.arinteriordesign`, build = Xcode project → signed/installed from Xcode (user step).
+- Android (kept): arm64-v8a, minSdk 26, targetSdk 36, same package id, debug keystore.
+- Planned before the final: Meta Quest 3/3S (OpenXR + Meta packages), keep AR code platform-neutral.
 - Git: see `git log` (v1.1 work after `8805a9f`; checkpoint `e0c6613` = regenerated scenes).
 
 ## 3. Architecture
@@ -85,6 +88,9 @@ APK `Builds/Android/ARInteriorDesign.apk`); device tests pending — `Documentat
 - No new dependencies or Android permissions without need; no TODOs, empty catches or fake implementations.
 
 ## 9. Next Steps
-- Device checklist A–H for 1.2.0; record results in `TEST_REPORT.md`; then copy the APK to `Delivery/`.
-- Open the project from the new path in Unity and confirm it imports cleanly.
-- New features: to be defined by the user (candidates from limitations: persistence, wall placement, item collision).
+- 1.3.0 iOS: user installs iOS Build Support + Xcode 26, runs `run_pipeline.command` then `run_pipeline_ios.command`,
+  opens the Xcode project, sets the team, runs on the iPhone; test LiDAR vs People source with the diagnostics panel.
+- After the ARKit package is resolved: consider a combined ARKit background shader (People mask + LiDAR depth +
+  margin) — needs the ARKit shader source from `Library/PackageCache`.
+- Meta Quest support before the final.
+- Android device checks for 1.2.0 margin/smoothing are still open.

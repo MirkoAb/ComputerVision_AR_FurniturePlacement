@@ -223,6 +223,12 @@ namespace ARInterior.EditorTools.Setup
         {
             if (!PlatformSetup.IsARCoreAssignedForAndroid())
                 problems.Add("ARCore loader is not enabled for Android in XR Plug-in Management");
+            if (!PlatformSetup.IsARKitAssignedForIOS())
+                problems.Add("ARKit loader is not enabled for iOS in XR Plug-in Management");
+            if (string.IsNullOrWhiteSpace(PlayerSettings.iOS.cameraUsageDescription))
+                problems.Add("iOS camera usage description is empty (iOS terminates AR apps without it)");
+            if (PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.iOS) != SetupPaths.ApplicationIdentifier)
+                problems.Add("iOS bundle identifier does not match the Android application id");
             if (PlayerSettings.Android.minSdkVersion < PlatformSetup.MinimumSdk)
                 problems.Add($"Android min SDK {PlayerSettings.Android.minSdkVersion} is below {PlatformSetup.MinimumSdk}");
             if (PlayerSettings.GetScriptingBackend(NamedBuildTarget.Android) != ScriptingImplementation.IL2CPP)

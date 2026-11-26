@@ -52,6 +52,8 @@ namespace ARInterior.Tests
             Assert.IsNotNull(occlusion);
             Assert.IsNotNull(occlusion.GetComponent<UnityEngine.XR.ARFoundation.ARCameraBackground>(), "Depth reaches the depth buffer through the camera background");
             Assert.AreEqual(UnityEngine.XR.ARSubsystems.EnvironmentDepthMode.Best, occlusion.requestedEnvironmentDepthMode);
+            Assert.AreEqual(UnityEngine.XR.ARSubsystems.HumanSegmentationStencilMode.Best, occlusion.requestedHumanStencilMode, "iOS People Occlusion requested");
+            Assert.AreEqual(UnityEngine.XR.ARSubsystems.HumanSegmentationDepthMode.Best, occlusion.requestedHumanDepthMode);
             Assert.AreEqual(Camera.main.gameObject, occlusion.gameObject);
             var background = occlusion.GetComponent<UnityEngine.XR.ARFoundation.ARCameraBackground>();
             Assert.IsTrue(background.useCustomMaterial);

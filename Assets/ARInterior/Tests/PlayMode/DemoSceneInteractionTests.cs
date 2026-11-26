@@ -529,6 +529,10 @@ namespace ARInterior.Tests
             Assert.IsTrue(m_Hud.BoundButtons.Contains(margin.Button));
             margin.Button.onClick.Invoke();
             StringAssert.Contains("AR mode", m_Interaction.ActiveMessage);
+            var source = m_Hud.GetComponentsInChildren<HudButton>(true).First(b => b.name == "Occlusion Source Button");
+            Assert.IsTrue(m_Hud.BoundButtons.Contains(source.Button));
+            source.Button.onClick.Invoke();
+            StringAssert.Contains("AR mode", m_Interaction.ActiveMessage);
             button.Button.onClick.Invoke();
             Assert.IsFalse(m_Hud.DiagnosticsVisible);
         }

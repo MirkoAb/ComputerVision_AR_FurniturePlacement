@@ -113,6 +113,18 @@ namespace ARInterior.Tests
         }
 
         [Test]
+        public void IOS_IsConfiguredForARKit()
+        {
+            Assert.IsTrue(PlatformSetup.IsARKitAssignedForIOS(), "ARKit loader must be enabled for iOS");
+            Assert.IsTrue(PlatformSetup.IsARCoreAssignedForAndroid(), "Android keeps ARCore");
+            Assert.IsFalse(string.IsNullOrWhiteSpace(UnityEditor.PlayerSettings.iOS.cameraUsageDescription));
+            Assert.AreEqual(SetupPaths.ApplicationIdentifier,
+                UnityEditor.PlayerSettings.GetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.iOS));
+            Assert.AreEqual(PlatformSetup.MinimumIOSVersion, UnityEditor.PlayerSettings.iOS.targetOSVersionString);
+            Assert.AreEqual(PlatformSetup.Version, UnityEditor.PlayerSettings.bundleVersion);
+        }
+
+        [Test]
         public void RenderingAndPlatform_AreConfiguredForARCore()
         {
             var problems = new List<string>();

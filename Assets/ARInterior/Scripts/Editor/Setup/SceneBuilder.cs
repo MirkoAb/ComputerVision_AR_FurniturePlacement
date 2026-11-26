@@ -169,6 +169,10 @@ namespace ARInterior.EditorTools.Setup
             occlusion.requestedEnvironmentDepthMode = EnvironmentDepthMode.Best;
             occlusion.environmentDepthTemporalSmoothingRequested = true;
             occlusion.requestedOcclusionPreferenceMode = OcclusionPreferenceMode.PreferEnvironmentOcclusion;
+            // iOS: People Occlusion (ARKit person segmentation, crisp hand/body masks) is requested too; LiDAR scene
+            // depth stays the default source and the diagnostics panel switches between them. ARCore ignores these.
+            occlusion.requestedHumanStencilMode = HumanSegmentationStencilMode.Best;
+            occlusion.requestedHumanDepthMode = HumanSegmentationDepthMode.Best;
 
             // v1.2.0: ARCore background copy with an occlusion margin, so depth noise where furniture touches the
             // floor does not punch holes into it. ARCore-only; ARSessionStatusProvider reverts to the platform

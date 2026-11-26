@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.3.0 — unreleased (iPhone becomes the primary platform)
+
+### Added
+- **iOS / ARKit** (primary platform; Android/ARCore kept): Apple ARKit XR Plugin **6.6.2** (matches AR Foundation 6.6.2;
+  needs **Xcode 26+**), ARKit loader for iOS in XR Plug-in Management, iOS player settings (same bundle id, iOS 16.0+,
+  camera usage text, automatic signing). `IOSBuilder` (menu *AR Interior → 5. Build iOS Xcode project*) and
+  `Builds/ci/run_pipeline_ios.command` build `Builds/iOS/Xcode/Unity-iPhone.xcodeproj`; Xcode signs and installs.
+- **LiDAR + People Occlusion**: environment depth stays on Best (LiDAR scene depth on Pro iPhones); ARKit person
+  segmentation stencil + depth requested on Best. Diagnostics panel: People stencil/depth state, current source and
+  a **"Source: Depth / People"** button (AR Foundation's background applies one source at a time).
+- Validator: ARKit loader for iOS, camera usage text, matching bundle id. Tests: iOS configuration, People requests,
+  source button wiring.
+
+### Changed
+- Version 1.3.0, Android version code / iOS build number 4.
+- "Margin" button reports that the margin is Android-only (the margin shader is a copy of ARCore's background).
+
 ## 1.2.0 — 2026-11-25 (stability, occlusion diagnostics, spatial tracking)
 
 ### Fixed

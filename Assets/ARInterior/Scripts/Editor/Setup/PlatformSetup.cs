@@ -12,13 +12,24 @@ using UnityEngine.XR.Management;
 
 namespace ARInterior.EditorTools.Setup
 {
-    /// <summary>Layers, Android player settings, XR Plug-in Management (ARCore) and build scene list.</summary>
+    /// <summary>
+    /// Layers, player settings for iOS (primary, ARKit + LiDAR) and Android (ARCore), XR Plug-in Management loaders
+    /// and the build scene list.
+    /// </summary>
     public static class PlatformSetup
     {
         public const AndroidSdkVersions MinimumSdk = AndroidSdkVersions.AndroidApiLevel26;
         const string XRSettingsFolder = "Assets/XR";
         const string XRSettingsAsset = XRSettingsFolder + "/XRGeneralSettingsPerBuildTarget.asset";
         const string ARCoreSettingsAsset = XRSettingsFolder + "/Settings/ARCoreSettings.asset";
+
+        // Referenced by name so the editor assembly does not depend on the ARKit package's assembly layout.
+        public const string ARKitLoaderTypeName = "UnityEngine.XR.ARKit.ARKitLoader";
+        public const string MinimumIOSVersion = "16.0";
+        public const string Version = "1.3.0";
+        public const int BuildNumber = 4;
+        public const string CameraUsageDescription =
+            "The camera shows your room so you can place virtual furniture in it.";
 
         public static void ConfigureLayers()
         {
@@ -46,8 +57,16 @@ namespace ARInterior.EditorTools.Setup
             PlayerSettings.companyName = SetupPaths.CompanyName;
             PlayerSettings.productName = SetupPaths.ProductName;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, SetupPaths.ApplicationIdentifier);
-            PlayerSettings.bundleVersion = "1.2.0";
-            PlayerSettings.Android.bundleVersionCode = 3;
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, SetupPaths.ApplicationIdentifier);
+            PlayerSettings.bundleVersion = Version;
+            PlayerSettings.Android.bundleVersionCode = BuildNumber;
+
+            // iOS (primary platform since 1.3.0): ARKit, Metal, IL2CPP/ARM64 (Unity defaults), camera permission text.
+            PlayerSettings.iOS.buildNumber = BuildNumber.ToString();
+            PlayerSettings.iOS.targetOSVersionString = MinimumIOSVersion;
+            PlayerSettings.iOS.cameraUsageDescription = CameraUsageDescription;
+            PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneAndiPad;
+            PlayerSettings.iOS.appleEnableAutomaticSigning = true;
 
             // ARCore (AR Foundation 6.6 on Unity 6000.5+) requires API 26 with OpenGLES3.
             PlayerSettings.Android.minSdkVersion = MinimumSdk;
@@ -108,6 +127,7 @@ namespace ARInterior.EditorTools.Setup
 
             EditorUtility.SetDirty(general);
             EditorUtility.SetDirty(manager);
+            ConfigureIOSXR(perTarget);
             EditorUtility.SetDirty(perTarget);
 
             var arcore = ARCoreSettings.currentSettings;
@@ -128,6 +148,34 @@ namespace ARInterior.EditorTools.Setup
             arcore.requirement = ARCoreSettings.Requirement.Optional;
             arcore.depth = ARCoreSettings.Requirement.Optional;
             EditorUtility.SetDirty(arcore);
+        }
+
+        /// <summary>Enables the Apple ARKit loader for iOS (the package's own settings use their defaults: ARKit optional).</summary>
+        public static void ConfigureIOSXR(XRGeneralSettingsPerBuildTarget perTarget)
+        {
+            if (!perTarget.HasManagerSettingsForBuildTarget(BuildTargetGroup.iOS))
+                perTarget.CreateDefaultManagerSettingsForBuildTarget(BuildTargetGroup.iOS);
+
+            var general = perTarget.SettingsForBuildTarget(BuildTargetGroup.iOS);
+            general.InitManagerOnStart = true;
+            var manager = general.Manager;
+            if (!HasLoader(manager, ARKitLoaderTypeName))
+            {
+                if (!XRPackageMetadataStore.AssignLoader(manager, ARKitLoaderTypeName, BuildTargetGroup.iOS))
+                    throw new System.InvalidOperationException("Could not assign the ARKit loader for iOS (is com.unity.xr.arkit installed?).");
+            }
+
+            EditorUtility.SetDirty(general);
+            EditorUtility.SetDirty(manager);
+        }
+
+        static bool HasLoader(XRManagerSettings manager, string typeName) =>
+            manager != null && manager.activeLoaders.Any(loader => loader != null && loader.GetType().FullName == typeName);
+
+        public static bool IsARKitAssignedForIOS()
+        {
+            var general = XRGeneralSettingsPerBuildTarget.XRGeneralSettingsForBuildTarget(BuildTargetGroup.iOS);
+            return general != null && HasLoader(general.Manager, ARKitLoaderTypeName);
         }
 
         public static bool IsARCoreAssignedForAndroid()

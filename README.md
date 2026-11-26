@@ -86,6 +86,20 @@ requirement for Unity 6000.5+ with OpenGLES3), target SDK = highest installed (3
 OpenGLES3 only, linear colour space, portrait, Input System only, ARCore **Optional** (non-AR phones can
 still install the app and use the demo scene).
 
+## Running on iPhone (primary platform, 1.3.0+)
+
+Requirements: iPhone with iOS 16+ (LiDAR for best occlusion: iPhone 12 Pro or newer Pro models), Unity module
+**iOS Build Support** for 6000.6.5f1, **Xcode 26 or newer** (required by Apple ARKit XR Plugin 6.6), an Apple ID.
+
+1. Run `Builds/ci/run_pipeline.command` (setup, validator, tests), then `Builds/ci/run_pipeline_ios.command`.
+2. Open `Builds/iOS/Xcode/Unity-iPhone.xcodeproj` in Xcode.
+3. Target *Unity-iPhone* → *Signing & Capabilities* → tick *Automatically manage signing* → choose your Team
+   (a free Apple ID works; the app then expires after 7 days).
+4. Connect the iPhone, select it as the run destination, press **Run**. On the phone, the first time: Settings →
+   General → VPN & Device Management → trust your developer certificate; enable Developer Mode if asked.
+5. In the app tap **i**: `Env. depth`, `People`, `Source`. Use **Source: Depth/People** to compare LiDAR depth with
+   People Occlusion for hands.
+
 ## Tests
 
 ```bash

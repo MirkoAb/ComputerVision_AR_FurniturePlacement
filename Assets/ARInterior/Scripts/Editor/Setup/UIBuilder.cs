@@ -88,7 +88,7 @@ namespace ARInterior.EditorTools.Setup
 
             // Diagnostics panel: hidden by default, touch-transparent so it never blocks the scene.
             var diagnosticsPanel = CreatePanel("Diagnostics Panel", safeArea, style, new Color(0f, 0f, 0f, 0.72f), false);
-            Anchor(diagnosticsPanel, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -344f), new Vector2(760f, 450f));
+            Anchor(diagnosticsPanel, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -344f), new Vector2(760f, 480f));
             var diagnosticsLabel = CreateText("Diagnostics Label", diagnosticsPanel, style, "Diagnostics", 22f, FontStyles.Normal, TextAlignmentOptions.TopLeft, Color.white);
             diagnosticsLabel.textWrappingMode = TextWrappingModes.Normal;
             diagnosticsLabel.overflowMode = TextOverflowModes.Truncate;
@@ -97,6 +97,8 @@ namespace ARInterior.EditorTools.Setup
             Anchor((RectTransform)smoothingButton.transform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 12f), new Vector2(240f, 56f));
             var marginButton = CreateTextButton("Occlusion Margin Button", diagnosticsPanel, style, "Margin: on", 24f, ChipIdle, Accent, Color.white, AccentText);
             Anchor((RectTransform)marginButton.transform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(272f, 12f), new Vector2(220f, 56f));
+            var sourceButton = CreateTextButton("Occlusion Source Button", diagnosticsPanel, style, "Source: Depth", 24f, ChipIdle, Accent, Color.white, AccentText);
+            Anchor((RectTransform)sourceButton.transform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(508f, 12f), new Vector2(236f, 56f));
             diagnosticsPanel.gameObject.SetActive(false);
 
             var selectionLabel = CreateText("Selection Label", topBar, style, "Nothing selected", 28f, FontStyles.Normal, TextAlignmentOptions.MidlineRight, new Color(1f, 1f, 1f, 0.85f));
@@ -237,6 +239,7 @@ namespace ARInterior.EditorTools.Setup
             SerializedFields.Set(hud, "m_DiagnosticsLabel", diagnosticsLabel);
             SerializedFields.Set(hud, "m_DepthSmoothingButton", smoothingButton);
             SerializedFields.Set(hud, "m_OcclusionMarginButton", marginButton);
+            SerializedFields.Set(hud, "m_OcclusionSourceButton", sourceButton);
             SerializedFields.SetString(hud, "m_AlternateSceneName", alternateSceneName);
 
             // Only the active tool's options are visible at runtime; start in Select mode.

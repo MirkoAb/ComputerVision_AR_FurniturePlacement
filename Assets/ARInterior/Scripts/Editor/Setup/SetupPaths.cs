@@ -56,6 +56,7 @@ namespace ARInterior.EditorTools.Setup
         public const string ProductName = "AR Interior Design";
         public const string CompanyName = "University AR Lab";
         public const string ApkPath = "Builds/Android/ARInteriorDesign.apk";
+        public const string XcodeProjectPath = "Builds/iOS/Xcode";
 
         /// <summary>#FFB000 selection colour.</summary>
         public static readonly Color OutlineColor = new Color32(0xFF, 0xB0, 0x00, 0xFF);

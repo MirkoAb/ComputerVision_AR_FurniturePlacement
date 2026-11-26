@@ -82,6 +82,14 @@
 32. `ARCoreBackgroundOcclusionMargin.shader` is a copy of the ARCore XR Plugin 6.6.2 background shader; re-copy it
     when upgrading the ARCore package.
 
+## iOS (1.3.0)
+
+33. Not built or tested on an iPhone yet (needs iOS Build Support, Xcode 26+, a device).
+34. AR Foundation's ARKit background applies one occlusion source at a time: LiDAR depth **or** People segmentation.
+    Combining them (People mask for hands + LiDAR for objects) needs a custom ARKit background shader.
+35. The occlusion margin is Android-only; on iOS the stock ARKit background is used.
+36. Free Apple ID signing: the installed app stops launching after 7 days and must be re-installed from Xcode.
+
 ## Unresolved defects
 
 None known at delivery time. Defects found and fixed during development are listed in

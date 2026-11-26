@@ -34,6 +34,7 @@ namespace ARInterior.UI
         [SerializeField] TMP_Text m_DiagnosticsLabel;
         [SerializeField] HudButton m_DepthSmoothingButton;
         [SerializeField] HudButton m_OcclusionMarginButton;
+        [SerializeField] HudButton m_OcclusionSourceButton;
         [SerializeField, Range(0.1f, 2f)] float m_DiagnosticsRefreshInterval = 0.25f;
         [SerializeField] TMP_Text m_GuidanceLabel;
 
@@ -182,6 +183,7 @@ namespace ARInterior.UI
             Bind(m_DiagnosticsButton, ToggleDiagnostics);
             Bind(m_DepthSmoothingButton, ToggleDepthSmoothing);
             Bind(m_OcclusionMarginButton, ToggleOcclusionMargin);
+            Bind(m_OcclusionSourceButton, ToggleOcclusionSource);
             if (m_DiagnosticsPanel != null)
                 m_DiagnosticsPanel.SetActive(false);
 
@@ -250,13 +252,35 @@ namespace ARInterior.UI
             RefreshDiagnostics();
         }
 
+        public void ToggleOcclusionSource()
+        {
+            if (!m_IsValid)
+                return;
+            if (!m_Status.TryToggleOcclusionSource(out var label))
+            {
+                m_Interaction.ShowMessage("People occlusion needs AR mode on an iPhone with ARKit people segmentation");
+                return;
+            }
+
+            if (m_OcclusionSourceButton != null)
+            {
+                m_OcclusionSourceButton.SetLabel($"Source: {label}");
+                m_OcclusionSourceButton.SetActive(label == "People");
+            }
+
+            m_Interaction.ShowMessage(label == "People"
+                ? "People occlusion: hands and bodies hide furniture (sharp edges)"
+                : "Depth occlusion: LiDAR / depth hides furniture behind any real object");
+            RefreshDiagnostics();
+        }
+
         public void ToggleOcclusionMargin()
         {
             if (!m_IsValid)
                 return;
             if (!m_Status.TryToggleOcclusionMargin(out var enabled))
             {
-                m_Interaction.ShowMessage("The occlusion margin applies to AR mode only");
+                m_Interaction.ShowMessage("The occlusion margin is available in AR mode on Android only");
                 return;
             }
 

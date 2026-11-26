@@ -66,6 +66,13 @@ namespace ARInterior.Core
             builder.Append("State: ").Append(m_Current.State.ToString()).Append('\n');
         }
 
+        /// <summary>Switches the occlusion source (environment depth / people segmentation). False when unsupported.</summary>
+        public virtual bool TryToggleOcclusionSource(out string label)
+        {
+            label = string.Empty;
+            return false;
+        }
+
         /// <summary>Toggles the depth-occlusion margin (AR only). Returns false when not supported.</summary>
         public virtual bool TryToggleOcclusionMargin(out bool enabled)
         {

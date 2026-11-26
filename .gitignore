@@ -42,3 +42,6 @@
 *.app
 crashlytics-build.properties
 /Delivery/
+
+# iOS: generated Xcode project (rebuilt by Builds/ci/run_pipeline_ios.command)
+Builds/iOS/
