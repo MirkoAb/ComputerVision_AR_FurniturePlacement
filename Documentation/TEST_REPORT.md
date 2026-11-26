@@ -63,6 +63,13 @@ confirm on the device; static-object test C.
 - User also reports: model jitters/"swims" when the phone moves, and the lower edge flickers.
 Action: occlusion margin in the background shader (CHANGELOG), to be re-tested with smoothing on/off.
 
+### v1.2.0 + 5 new models — pipeline (2026-11-26 09:46)
+
+PASSED: setup, validator (10 catalogue entries: dimensions within 4 cm, floor pivot, centred footprint, colliders,
+opaque materials), EditMode **103 / 103**, PlayMode **25** + 2 skipped by design, APK 35 758 701 bytes,
+SHA-256 `01702d44…4771e5c`. Thumbnails of Armchair, Coffee Table, Double Bed, Wardrobe, Potted Plant inspected visually.
+Occlusion margin (built 2026-11-25 17:38 and in this APK): device test **NOT RUN** yet.
+
 ### v1.2.0 root-cause analysis (code inspection, 2026-11-25)
 
 **Occlusion.** Verified by reading the installed package sources and the 2026-11-23 build log: ARCore background
