@@ -416,6 +416,11 @@ namespace ARInterior.AR
             var roll = reference.sqrMagnitude > 1e-6f
                 ? Vector3.SignedAngle(reference.normalized, cameraTransform.up, forward)
                 : 0f;
+            var corrector = cameraTransform.GetComponent<ARPoseOrientationCorrector>();
+            if (corrector != null)
+                builder.Append("Pose fix: ").Append(corrector.CorrectionDegrees.ToString("+0;-0;0")).Append("° · ")
+                    .Append(corrector.HasMeasured ? "measured" : corrector.GravityAvailable ? "measuring (hold phone upright)" : "no gravity sensor")
+                    .Append('\n');
             builder.Append("Pose: pitch ").Append(pitch.ToString("0")).Append("° · roll ").Append(roll.ToString("0"))
                 .Append("° · screen ").Append(Screen.orientation.ToString()).Append(' ')
                 .Append(Screen.width).Append('x').Append(Screen.height).Append('\n');

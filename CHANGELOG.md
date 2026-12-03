@@ -48,6 +48,13 @@
   squashed them. Capsules now get border = height/2, rounded panels radius-exact; Select/Delete capsules are wider
   with an auto-sizing 15 pt label.
 
+- **iPhone: plane grid drawn vertically, content sliding when the phone turns** (device diagnostics 2026-12-03:
+  camera roll −91…−94° with the phone upright; ARKit planes themselves correct: HorizontalUp, floor −0.9 m,
+  table −0.45 m). The ARKit device rotation arrived in the sensor's landscape orientation. New
+  `ARPoseOrientationCorrector` on the AR camera drives the rotation from the TrackedPoseDriver's action and applies
+  a 0/90/180/270° roll correction measured against the gravity sensor while the phone is upright (0° on ARCore);
+  the TrackedPoseDriver keeps the position. Diagnostics "Pose fix", validator check, `OrientationMathTests`.
+
 ### Changed
 - Version 1.3.0, Android version code / iOS build number 4.
 - "Margin" button reports that the margin is Android-only (the margin shader is a copy of ARCore's background).

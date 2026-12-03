@@ -196,6 +196,9 @@ namespace ARInterior.EditorTools.Setup
             rotationAction.AddBinding("<HandheldARInputDevice>/deviceRotation");
             trackedPoseDriver.positionInput = new InputActionProperty(positionAction);
             trackedPoseDriver.rotationInput = new InputActionProperty(rotationAction);
+            // Rotation goes through the orientation corrector (fixes ARKit poses reported in landscape sensor
+            // orientation on a portrait screen); the TrackedPoseDriver keeps the position.
+            cameraGo.AddComponent<ARInterior.AR.ARPoseOrientationCorrector>().Configure(trackedPoseDriver);
             return camera;
         }
 
