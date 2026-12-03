@@ -335,6 +335,11 @@ namespace ARInterior.AR
                     ? "Tracking"
                     : m_HasTrackedBefore ? "Tracking Limited" : "Initializing")
                 .Append(" (").Append(ARSession.notTrackingReason.ToString()).Append(")\n");
+            // Should be 0 for handheld AR; a non-zero value means the virtual camera is shifted from the real one.
+            var cameraOffset = m_CameraBackground != null && m_CameraBackground.transform.parent != null
+                ? m_CameraBackground.transform.parent.localPosition.y
+                : 0f;
+            builder.Append("Camera offset: ").Append(cameraOffset.ToString("F2")).Append(" m\n");
 
             if (m_OcclusionManager == null)
             {

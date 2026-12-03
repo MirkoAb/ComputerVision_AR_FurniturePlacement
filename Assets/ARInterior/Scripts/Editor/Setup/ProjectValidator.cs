@@ -314,6 +314,9 @@ namespace ARInterior.EditorTools.Setup
                     if (iosMaterial == null || iosMaterial.shader == null || iosMaterial.shader.name != SetupPaths.ARKitBackgroundShader)
                         problems.Add($"{name}: ARSessionStatusProvider needs the iOS background material ({SetupPaths.ARKitBackgroundShader})");
                 }
+                var xrOrigin = UnityEngine.Object.FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>(FindObjectsInactive.Include);
+                if (xrOrigin != null && Mathf.Abs(xrOrigin.CameraYOffset) > 1e-4f)
+                    problems.Add($"{name}: XROrigin Camera Y Offset must be 0 for handheld AR (is {xrOrigin.CameraYOffset:F4}); otherwise the virtual camera floats above the real one on iOS");
                 RequireOne<ARPlaneSurfaceProvider>();
                 RequireOne<ARSessionStatusProvider>();
                 var planeManager = UnityEngine.Object.FindAnyObjectByType<ARPlaneManager>(FindObjectsInactive.Include);

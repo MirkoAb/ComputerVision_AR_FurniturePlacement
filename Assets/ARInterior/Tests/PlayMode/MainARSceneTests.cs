@@ -55,6 +55,9 @@ namespace ARInterior.Tests
             Assert.AreEqual(UnityEngine.XR.ARSubsystems.HumanSegmentationStencilMode.Best, occlusion.requestedHumanStencilMode, "iOS People Occlusion requested");
             Assert.AreEqual(UnityEngine.XR.ARSubsystems.HumanSegmentationDepthMode.Best, occlusion.requestedHumanDepthMode);
             Assert.AreEqual(Camera.main.gameObject, occlusion.gameObject);
+            var xrOrigin = Object.FindAnyObjectByType<Unity.XR.CoreUtils.XROrigin>();
+            Assert.AreEqual(0f, xrOrigin.CameraYOffset, 1e-5f, "Handheld AR: no artificial camera height");
+            Assert.AreEqual(0f, xrOrigin.CameraFloorOffsetObject.transform.localPosition.y, 1e-5f);
             var background = occlusion.GetComponent<UnityEngine.XR.ARFoundation.ARCameraBackground>();
             Assert.IsTrue(background.useCustomMaterial);
             Assert.AreEqual("ARInterior/ARCoreBackgroundOcclusionMargin", background.customMaterial.shader.name);

@@ -59,6 +59,12 @@ namespace ARInterior.EditorTools.Setup
             var origin = originGo.GetComponent<XROrigin>();
             origin.CameraFloorOffsetObject = offset;
             origin.Camera = camera;
+            // Handheld AR: the AR session already reports the real camera height above the tracked world. XROrigin's
+            // default 1.1176 m offset is applied whenever the platform reports the Device/Unbounded tracking origin
+            // (ARKit does, ARCore did not), which lifted the virtual camera 1.12 m above the real one on iPhone:
+            // planes and furniture then appeared to float or sit in the wrong place.
+            origin.RequestedTrackingOriginMode = XROrigin.TrackingOriginMode.NotSpecified;
+            origin.CameraYOffset = 0f;
 
             var planeManager = originGo.GetComponent<ARPlaneManager>();
             planeManager.planePrefab = context.PlanePrefab;

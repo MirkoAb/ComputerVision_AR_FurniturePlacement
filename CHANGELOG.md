@@ -26,6 +26,11 @@
   and in the Depth source the ARKit **people mask is combined** with LiDAR (hands use person depth without margin,
   sharp edges). Assigned at runtime on iOS by `ARSessionStatusProvider`; "Margin" toggle now works on iPhone too.
 
+- **iPhone: planes "in the air", furniture in the wrong place** (device run 3). `XROrigin` kept its default Camera Y
+  Offset of 1.1176 m, which it applies when the platform reports the Device/Unbounded tracking origin — ARKit does,
+  ARCore did not. The virtual camera was 1.12 m above the real one. `SceneBuilder` now sets the offset to 0
+  (handheld AR); validator + PlayMode test enforce it; diagnostics show "Camera offset".
+
 ### Changed
 - Version 1.3.0, Android version code / iOS build number 4.
 - "Margin" button reports that the margin is Android-only (the margin shader is a copy of ARCore's background).
