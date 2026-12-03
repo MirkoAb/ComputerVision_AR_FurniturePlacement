@@ -406,6 +406,10 @@ namespace ARInterior.EditorTools.Setup
                 {
                     if (property.propertyType != SerializedPropertyType.ObjectReference || OptionalReferences.Contains(property.name))
                         continue;
+                    // Icon-only round buttons (Measure-style bottom bar) have no caption: allowed when an icon is set.
+                    if (behaviour is HudButton && property.name == "m_Label" &&
+                        serialized.FindProperty("m_Icon").objectReferenceValue != null)
+                        continue;
                     if (property.objectReferenceValue == null)
                         problems.Add($"{name}: {behaviour.GetType().Name} on '{behaviour.name}' has an empty reference '{property.propertyPath}'");
                 }
