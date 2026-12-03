@@ -402,13 +402,22 @@ namespace ARInterior.Tests
             var to = ScreenOf(grabPoint + new Vector3(0.6f, 0f, 0f));
             Assert.IsFalse(m_Router.IsOverUI(from), DescribeUiHits(from));
             source.Enqueue(new PointerSample(7, from, PointerPhase.Began));
-            for (var i = 1; i <= 5; i++)
+            source.Enqueue(new PointerSample(7, Vector2.Lerp(from, to, 0.2f), PointerPhase.Moved));
+            while (!source.IsEmpty)
+                yield return null;
+            yield return null;
+            Assert.IsTrue(m_Transformer.IsManipulating,
+                $"The drag did not start. screen {Screen.width}x{Screen.height}, from {from}, to {to}; " +
+                $"selected '{(m_Selection.Selected != null ? m_Selection.Selected.name : "none")}', mode {m_Interaction.Mode}, " +
+                $"message '{m_Interaction.ActiveMessage}'; {DescribeUiHits(from)}");
+            for (var i = 2; i <= 5; i++)
                 source.Enqueue(new PointerSample(7, Vector2.Lerp(from, to, i / 5f), PointerPhase.Moved));
             source.Enqueue(new PointerSample(7, to, PointerPhase.Ended));
             while (!source.IsEmpty)
                 yield return null;
             yield return null;
-            Assert.AreEqual(startPosition.x + 0.6f, chair.transform.position.x, 0.04f);
+            Assert.AreEqual(startPosition.x + 0.6f, chair.transform.position.x, 0.04f,
+                $"screen {Screen.width}x{Screen.height}, from {from}, to {to}; UI at 'to': {DescribeUiHits(to)}");
             Assert.AreEqual(startPosition.z, chair.transform.position.z, 0.04f);
             Assert.IsFalse(m_Transformer.IsManipulating);
         }

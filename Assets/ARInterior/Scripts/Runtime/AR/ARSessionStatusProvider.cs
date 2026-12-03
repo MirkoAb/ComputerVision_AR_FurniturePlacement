@@ -85,8 +85,9 @@ namespace ARInterior.AR
                 // ARKit: platform-specific copy of the background shader (margin + people mask).
                 m_CameraBackground.useCustomMaterial = m_IOSBackgroundMaterial != null;
                 m_CameraBackground.customMaterial = m_IOSBackgroundMaterial;
-#elif !UNITY_ANDROID
+#elif !UNITY_ANDROID && !UNITY_EDITOR
                 // The scene's margin material is a copy of ARCore's background shader; other platforms use their own.
+                // (Never in the Editor: there the active build target, not the device, defines UNITY_ANDROID/IOS.)
                 m_CameraBackground.useCustomMaterial = false;
 #endif
             }
