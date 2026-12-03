@@ -430,16 +430,20 @@ namespace ARInterior.Tests
             var from = ScreenOf(grabPoint);
             var to = ScreenOf(grabPoint + slide);
             Assert.IsFalse(m_Router.IsOverUI(from), DescribeUiHits(from));
+            // The recogniser starts a drag only after the finger has moved past its threshold (a few pixels), so
+            // check once the finger is well past it (here ~60 % of the path), not after the first small step.
             source.Enqueue(new PointerSample(7, from, PointerPhase.Began));
-            source.Enqueue(new PointerSample(7, Vector2.Lerp(from, to, 0.2f), PointerPhase.Moved));
+            for (var i = 1; i <= 3; i++)
+                source.Enqueue(new PointerSample(7, Vector2.Lerp(from, to, i / 5f), PointerPhase.Moved));
             while (!source.IsEmpty)
                 yield return null;
             yield return null;
+            Assert.Greater(Vector2.Distance(from, Vector2.Lerp(from, to, 0.6f)), 12f, "Test path shorter than the drag threshold");
             Assert.IsTrue(m_Transformer.IsManipulating,
                 $"The drag did not start. screen {Screen.width}x{Screen.height}, from {from}, to {to}; " +
                 $"selected '{(m_Selection.Selected != null ? m_Selection.Selected.name : "none")}', mode {m_Interaction.Mode}, " +
                 $"message '{m_Interaction.ActiveMessage}'; {DescribeUiHits(from)}");
-            for (var i = 2; i <= 5; i++)
+            for (var i = 4; i <= 5; i++)
                 source.Enqueue(new PointerSample(7, Vector2.Lerp(from, to, i / 5f), PointerPhase.Moved));
             source.Enqueue(new PointerSample(7, to, PointerPhase.Ended));
             while (!source.IsEmpty)
