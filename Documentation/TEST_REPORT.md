@@ -63,6 +63,13 @@ confirm on the device; static-object test C.
 - User also reports: model jitters/"swims" when the phone moves, and the lower edge flickers.
 Action: occlusion margin in the background shader (CHANGELOG), to be re-tested with smoothing on/off.
 
+### 1.3.0 + iOS-style HUD — `run_full_ios.command` (2026-12-03 18:13, build target iOS)
+
+PASSED: setup, validator, EditMode **104 / 104**, PlayMode **26** + 2 skipped by design, Xcode project with ARKit
+native library. Fixed on the way: catalogue backdrop wiring (validator), Editor-only background-material reset under
+the iOS target, RouterDrag test made layout-aware (the new Move-options panel covered its fixed point on the
+640×480 test screen) and gap-free (a frame without the finger cancels a gesture by design).
+
 ### 1.3.0 first iPhone run (2026-12-03, via Xcode 27.2)
 
 App installed and launched; status `AR not supported`, diagnostics `Session: Unsupported`, `Env. depth: no subsystem`;
