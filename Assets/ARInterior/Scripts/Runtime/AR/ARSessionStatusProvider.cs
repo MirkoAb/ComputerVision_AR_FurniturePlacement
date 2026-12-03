@@ -341,6 +341,7 @@ namespace ARInterior.AR
                 ? m_CameraBackground.transform.parent.localPosition.y
                 : 0f;
             builder.Append("Camera offset: ").Append(cameraOffset.ToString("F2")).Append(" m\n");
+            AppendPoseDiagnostics(builder);
 
             if (m_OcclusionManager == null)
             {
@@ -396,6 +397,51 @@ namespace ARInterior.AR
             var label = OcclusionEvaluator.Label(m_LastDepth);
             if (label.Length > 0)
                 builder.Append(" (").Append(label).Append(')');
+            builder.Append('\n');
+        }
+
+        /// <summary>
+        /// Virtual camera orientation and the input controls that drive it. With the phone held upright in portrait the
+        /// roll must be ≈ 0°; ±90° means the camera pose is rotated against the screen (grid drawn vertically).
+        /// </summary>
+        void AppendPoseDiagnostics(StringBuilder builder)
+        {
+            var cameraTransform = m_CameraBackground != null ? m_CameraBackground.transform : null;
+            if (cameraTransform == null)
+                return;
+            var forward = cameraTransform.forward;
+            var pitch = Mathf.Asin(Mathf.Clamp(forward.y, -1f, 1f)) * Mathf.Rad2Deg;
+            // Roll: angle of the camera's up vector around its forward axis, relative to world up.
+            var reference = Vector3.ProjectOnPlane(Vector3.up, forward);
+            var roll = reference.sqrMagnitude > 1e-6f
+                ? Vector3.SignedAngle(reference.normalized, cameraTransform.up, forward)
+                : 0f;
+            builder.Append("Pose: pitch ").Append(pitch.ToString("0")).Append("° · roll ").Append(roll.ToString("0"))
+                .Append("° · screen ").Append(Screen.orientation.ToString()).Append(' ')
+                .Append(Screen.width).Append('x').Append(Screen.height).Append('\n');
+
+            var driver = cameraTransform.GetComponent<UnityEngine.InputSystem.XR.TrackedPoseDriver>();
+            var action = driver != null ? driver.rotationInput.action : null;
+            builder.Append("Pose input: ");
+            if (action == null)
+            {
+                builder.Append("none");
+            }
+            else
+            {
+                var controls = action.controls;
+                if (controls.Count == 0)
+                    builder.Append("no bound control");
+                for (var i = 0; i < controls.Count; i++)
+                {
+                    if (i > 0)
+                        builder.Append(", ");
+                    builder.Append(controls[i].device.layout).Append('/').Append(controls[i].name);
+                }
+
+                builder.Append(action.activeControl != null ? " · active " + action.activeControl.name : string.Empty);
+            }
+
             builder.Append('\n');
         }
 
