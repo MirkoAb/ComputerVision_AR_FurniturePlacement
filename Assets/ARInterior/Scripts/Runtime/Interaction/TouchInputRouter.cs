@@ -94,6 +94,9 @@ namespace ARInterior.Interaction
             m_Recognizer.Process(m_Samples, Time.unscaledTime);
         }
 
+        /// <summary>Distance in pixels a finger must move before a touch becomes a drag (depends on Screen.dpi).</summary>
+        public float DragThresholdPixels => m_Recognizer != null ? m_Recognizer.DragThresholdPixels : ComputeDragThresholdPixels();
+
         /// <summary>True when a UI graphic with raycastTarget enabled lies under <paramref name="screenPosition"/>.</summary>
         public bool IsOverUI(Vector2 screenPosition)
         {

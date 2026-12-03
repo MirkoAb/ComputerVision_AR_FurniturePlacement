@@ -399,7 +399,7 @@ namespace ARInterior.Tests
             Canvas.ForceUpdateCanvases();
 
             var grabOffset = new Vector3(0.35f, 0f, 0f); // beside the chair, away from the gizmo handles
-            var slide = new Vector3(0.6f, 0f, 0f);
+            var slide = new Vector3(1.0f, 0f, 0f);
             Vector3? floorPoint = null;
             foreach (var v in new[] { 0.6f, 0.5f, 0.7f, 0.4f, 0.8f })
             {
@@ -430,26 +430,27 @@ namespace ARInterior.Tests
             var from = ScreenOf(grabPoint);
             var to = ScreenOf(grabPoint + slide);
             Assert.IsFalse(m_Router.IsOverUI(from), DescribeUiHits(from));
-            // The recogniser starts a drag only after the finger has moved past its threshold (a few pixels), so
-            // check once the finger is well past it (here ~60 % of the path), not after the first small step.
+            // The recogniser starts a drag only after the finger moved past its threshold (Screen.dpi × 0.06 in), which
+            // depends on the active build target's simulated screen. Check while the finger is still down at the end.
+            var threshold = m_Router.DragThresholdPixels;
+            Assert.Greater(Vector2.Distance(from, to), threshold * 1.5f,
+                $"Test path {Vector2.Distance(from, to):F1} px is too short for the drag threshold {threshold:F1} px (dpi {Screen.dpi})");
             source.Enqueue(new PointerSample(7, from, PointerPhase.Began));
-            for (var i = 1; i <= 3; i++)
+            for (var i = 1; i <= 5; i++)
                 source.Enqueue(new PointerSample(7, Vector2.Lerp(from, to, i / 5f), PointerPhase.Moved));
             while (!source.IsEmpty)
                 yield return null;
             yield return null;
-            Assert.Greater(Vector2.Distance(from, Vector2.Lerp(from, to, 0.6f)), 12f, "Test path shorter than the drag threshold");
             Assert.IsTrue(m_Transformer.IsManipulating,
-                $"The drag did not start. screen {Screen.width}x{Screen.height}, from {from}, to {to}; " +
+                $"The drag did not start. dpi {Screen.dpi}, threshold {threshold:F1} px, path {Vector2.Distance(from, to):F1} px; " +
+                $"screen {Screen.width}x{Screen.height}, from {from}, to {to}; " +
                 $"selected '{(m_Selection.Selected != null ? m_Selection.Selected.name : "none")}', mode {m_Interaction.Mode}, " +
                 $"message '{m_Interaction.ActiveMessage}'; {DescribeUiHits(from)}");
-            for (var i = 4; i <= 5; i++)
-                source.Enqueue(new PointerSample(7, Vector2.Lerp(from, to, i / 5f), PointerPhase.Moved));
             source.Enqueue(new PointerSample(7, to, PointerPhase.Ended));
             while (!source.IsEmpty)
                 yield return null;
             yield return null;
-            Assert.AreEqual(startPosition.x + 0.6f, chair.transform.position.x, 0.04f,
+            Assert.AreEqual(startPosition.x + slide.x, chair.transform.position.x, 0.04f,
                 $"screen {Screen.width}x{Screen.height}, from {from}, to {to}; UI at 'to': {DescribeUiHits(to)}");
             Assert.AreEqual(startPosition.z, chair.transform.position.z, 0.04f);
             Assert.IsFalse(m_Transformer.IsManipulating);
