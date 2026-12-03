@@ -25,6 +25,7 @@ namespace ARInterior.EditorTools.Setup
 
         // Referenced by name so the editor assembly does not depend on the ARKit package's assembly layout.
         public const string ARKitLoaderTypeName = "UnityEngine.XR.ARKit.ARKitLoader";
+        public const string ARKitLoaderDefine = "UNITY_XR_ARKIT_LOADER_ENABLED";
         public const string MinimumIOSVersion = "16.0";
         public const string Version = "1.3.0";
         public const int BuildNumber = 4;
@@ -167,7 +168,26 @@ namespace ARInterior.EditorTools.Setup
 
             EditorUtility.SetDirty(general);
             EditorUtility.SetDirty(manager);
+            EnsureARKitLoaderDefine();
         }
+
+        /// <summary>
+        /// The ARKit package adds this iOS scripting define only in the interactive Editor (its LoaderEnabledCheck
+        /// returns early in batch mode). Without it the ARKit build processor never runs and excludes libUnityARKit.a
+        /// from the Xcode project, so on the iPhone the AR session reports Unsupported. Set it explicitly.
+        /// </summary>
+        public static void EnsureARKitLoaderDefine()
+        {
+            var defines = PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.iOS);
+            var list = new List<string>(defines.Split(new[] { ';' }, System.StringSplitOptions.RemoveEmptyEntries));
+            if (list.Contains(ARKitLoaderDefine))
+                return;
+            list.Add(ARKitLoaderDefine);
+            PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.iOS, string.Join(";", list));
+        }
+
+        public static bool HasARKitLoaderDefine() =>
+            PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.iOS).Split(';').Contains(ARKitLoaderDefine);
 
         static bool HasLoader(XRManagerSettings manager, string typeName) =>
             manager != null && manager.activeLoaders.Any(loader => loader != null && loader.GetType().FullName == typeName);

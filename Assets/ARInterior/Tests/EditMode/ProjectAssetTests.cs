@@ -116,6 +116,8 @@ namespace ARInterior.Tests
         public void IOS_IsConfiguredForARKit()
         {
             Assert.IsTrue(PlatformSetup.IsARKitAssignedForIOS(), "ARKit loader must be enabled for iOS");
+            Assert.IsTrue(PlatformSetup.HasARKitLoaderDefine(),
+                "Without UNITY_XR_ARKIT_LOADER_ENABLED the ARKit native library is left out and the iPhone reports AR not supported");
             Assert.IsTrue(PlatformSetup.IsARCoreAssignedForAndroid(), "Android keeps ARCore");
             Assert.IsFalse(string.IsNullOrWhiteSpace(UnityEditor.PlayerSettings.iOS.cameraUsageDescription));
             Assert.AreEqual(SetupPaths.ApplicationIdentifier,

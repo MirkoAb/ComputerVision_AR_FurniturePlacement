@@ -225,6 +225,8 @@ namespace ARInterior.EditorTools.Setup
                 problems.Add("ARCore loader is not enabled for Android in XR Plug-in Management");
             if (!PlatformSetup.IsARKitAssignedForIOS())
                 problems.Add("ARKit loader is not enabled for iOS in XR Plug-in Management");
+            if (!PlatformSetup.HasARKitLoaderDefine())
+                problems.Add($"iOS scripting define {PlatformSetup.ARKitLoaderDefine} is missing (ARKit native library would be left out of the build)");
             if (string.IsNullOrWhiteSpace(PlayerSettings.iOS.cameraUsageDescription))
                 problems.Add("iOS camera usage description is empty (iOS terminates AR apps without it)");
             if (PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.iOS) != SetupPaths.ApplicationIdentifier)

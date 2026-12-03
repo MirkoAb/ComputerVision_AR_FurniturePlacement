@@ -30,6 +30,8 @@ namespace ARInterior.EditorTools.Setup
             {
                 var report = BuildXcodeProject();
                 exitCode = report != null && report.summary.result == BuildResult.Succeeded ? 0 : 3;
+                if (report == null)
+                    exitCode = 3;
             }
             catch (Exception exception)
             {
@@ -76,10 +78,23 @@ namespace ARInterior.EditorTools.Setup
             if (summary.result == BuildResult.Succeeded)
             {
                 var project = Path.Combine(output, "Unity-iPhone.xcodeproj");
+                var arkitLibrary = Directory.Exists(Path.Combine(output, "Libraries"))
+                    ? Directory.GetFiles(Path.Combine(output, "Libraries"), "libUnityARKit.a", SearchOption.AllDirectories)
+                    : Array.Empty<string>();
                 if (!Directory.Exists(project))
+                {
                     Debug.LogError($"[ARInterior] Build reported success but the Xcode project is missing: {project}");
-                else
-                    Debug.Log($"[ARInterior] Xcode project OK: {project}");
+                    return null;
+                }
+
+                if (arkitLibrary.Length == 0)
+                {
+                    // Without the native ARKit library the app runs but reports "AR not supported" on every iPhone.
+                    Debug.LogError("[ARInterior] libUnityARKit.a is not in the Xcode project: ARKit would be unavailable on the device.");
+                    return null;
+                }
+
+                Debug.Log($"[ARInterior] Xcode project OK: {project} (ARKit native library included)");
             }
 
             return report;

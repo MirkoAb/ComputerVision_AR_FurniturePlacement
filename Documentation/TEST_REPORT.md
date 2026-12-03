@@ -63,6 +63,13 @@ confirm on the device; static-object test C.
 - User also reports: model jitters/"swims" when the phone moves, and the lower edge flickers.
 Action: occlusion margin in the background shader (CHANGELOG), to be re-tested with smoothing on/off.
 
+### 1.3.0 first iPhone run (2026-12-03, via Xcode 27.2)
+
+App installed and launched; status `AR not supported`, diagnostics `Session: Unsupported`, `Env. depth: no subsystem`;
+no camera prompt. Root cause: missing `UNITY_XR_ARKIT_LOADER_ENABLED` in batch builds → `libUnityARKit.a` not in the
+Xcode project (verified: no ARKit native library under `Builds/iOS/Xcode/Libraries`). Fixed (CHANGELOG 1.3.0); re-run
+both pipelines and reinstall.
+
 ### v1.2.0 + 5 new models — pipeline (2026-11-26 09:46)
 
 PASSED: setup, validator (10 catalogue entries: dimensions within 4 cm, floor pivot, centred footprint, colliders,

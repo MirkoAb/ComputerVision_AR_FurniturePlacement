@@ -13,6 +13,13 @@
 - Validator: ARKit loader for iOS, camera usage text, matching bundle id. Tests: iOS configuration, People requests,
   source button wiring.
 
+### Fixed
+- **iPhone showed "AR not supported", no camera permission prompt** (first device run, 2026-12-03). The ARKit package
+  adds the iOS define `UNITY_XR_ARKIT_LOADER_ENABLED` only in the interactive Editor (its `LoaderEnabledCheck` returns
+  early in batch mode); without it the ARKit build processor never ran and `libUnityARKit.a` was left out of the Xcode
+  project, so no ARKit subsystems existed on the device. `PlatformSetup` now sets the define; the validator requires it;
+  `IOSBuilder` fails if the native ARKit library is missing from the Xcode project.
+
 ### Changed
 - Version 1.3.0, Android version code / iOS build number 4.
 - "Margin" button reports that the margin is Android-only (the margin shader is a copy of ARCore's background).
