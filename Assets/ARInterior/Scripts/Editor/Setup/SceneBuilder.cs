@@ -28,6 +28,8 @@ namespace ARInterior.EditorTools.Setup
         public Material MaskMaterial;
         public Material GizmoMaterial;
         public GameObject PlanePrefab;
+        public GameObject ScanMeshPrefab;
+        public Material ReticleMaterial;
         public Mesh GizmoArrowMesh;
         public MaterialLibrary.Result Materials;
         public UIBuilder.Style UIStyle;
@@ -68,9 +70,25 @@ namespace ARInterior.EditorTools.Setup
 
             var planeManager = originGo.GetComponent<ARPlaneManager>();
             planeManager.planePrefab = context.PlanePrefab;
-            planeManager.requestedDetectionMode = PlaneDetectionMode.Horizontal;
+            // Walls are detected too (scan model, status); placement only accepts horizontal-up planes.
+            planeManager.requestedDetectionMode = PlaneDetectionMode.Horizontal | PlaneDetectionMode.Vertical;
             var raycastManager = originGo.GetComponent<ARRaycastManager>();
             var anchorManager = originGo.GetComponent<ARAnchorManager>();
+
+            // LiDAR Scene Reconstruction. The manager must be a child of the XR Origin (add the component only after
+            // parenting: its OnValidate rejects other hierarchies). It stays disabled until the user starts the scan;
+            // LiDARSceneScanner enables it only when a meshing subsystem exists. ARKit ignores the bounding volume
+            // (scale 10 is AR Foundation's default). Collider data is all the app needs, so no normals/UVs/colours.
+            var meshingGo = new GameObject("Scene Reconstruction (LiDAR)");
+            meshingGo.transform.SetParent(originGo.transform, false);
+            meshingGo.transform.localScale = Vector3.one * 10f;
+            var meshManager = meshingGo.AddComponent<ARMeshManager>();
+            meshManager.meshPrefab = context.ScanMeshPrefab.GetComponent<MeshFilter>();
+            meshManager.normals = false;
+            meshManager.tangents = false;
+            meshManager.textureCoordinates = false;
+            meshManager.colors = false;
+            meshManager.enabled = false;
 
             CreateSun();
 
@@ -82,8 +100,11 @@ namespace ARInterior.EditorTools.Setup
             var surfaces = app.AddComponent<ARPlaneSurfaceProvider>();
             surfaces.Configure(raycastManager, planeManager, anchorManager);
             surfaces.SetPlacedObjectsRoot(placedRoot);
+            surfaces.ConfigureSceneMesh(camera, 1 << SetupPaths.ScanMeshLayer);
+            var scanner = app.AddComponent<LiDARSceneScanner>();
+            scanner.Configure(meshManager, planeManager, camera.GetComponent<AROcclusionManager>());
 
-            BuildSharedSystems(context, app, camera, surfaces, status, SetupPaths.DemoSceneName, "Demo");
+            BuildSharedSystems(context, app, camera, surfaces, status, SetupPaths.DemoSceneName, "Demo", scanner);
             EditorSceneManager.SaveScene(scene, SetupPaths.MainScene);
         }
 
@@ -118,7 +139,7 @@ namespace ARInterior.EditorTools.Setup
         }
 
         static void BuildSharedSystems(SceneContext context, GameObject app, Camera camera, SurfaceProvider surfaces,
-            ExperienceStatusProvider status, string alternateScene, string alternateLabel)
+            ExperienceStatusProvider status, string alternateScene, string alternateLabel, SceneScanProvider scanner = null)
         {
             var transformer = app.AddComponent<TransformController>();
             var outline = app.AddComponent<SelectionOutline>();
@@ -153,7 +174,10 @@ namespace ARInterior.EditorTools.Setup
 
             var eventSystem = UIBuilder.CreateEventSystem();
             SerializedFields.Set(router, "m_EventSystem", eventSystem);
-            UIBuilder.Build(context.UIStyle, interaction, catalog, alternateScene, alternateLabel);
+            var reticle = app.AddComponent<PlacementReticle>();
+            reticle.Configure(interaction, context.ReticleMaterial);
+
+            UIBuilder.Build(context.UIStyle, interaction, catalog, alternateScene, alternateLabel, scanner);
         }
 
         static Camera CreateARCamera(Transform parent)
@@ -312,34 +336,48 @@ namespace ARInterior.EditorTools.Setup
             return go;
         }
 
-        /// <summary>AR plane prefab: ARPlane + mesh visualiser with the grid material and a boundary line.</summary>
-        public static GameObject BuildPlanePrefab(Material gridMaterial, Material lineMaterial)
+        /// <summary>
+        /// AR plane prefab: ARPlane only. Plane data (pose, boundary, alignment, classification) lives in ARPlane and
+        /// plane raycasts go through the AR subsystem, so no mesh, renderer or boundary line is needed: the user sees
+        /// the plain camera image while planes are still detected and tracked.
+        /// </summary>
+        public static GameObject BuildPlanePrefab()
         {
-            var go = new GameObject("AR Plane Visualizer", typeof(ARPlane), typeof(ARPlaneMeshVisualizer),
-                typeof(MeshFilter), typeof(MeshRenderer), typeof(LineRenderer));
+            var go = new GameObject("AR Plane (hidden)", typeof(ARPlane));
             try
             {
-                var meshRenderer = go.GetComponent<MeshRenderer>();
-                meshRenderer.sharedMaterial = gridMaterial;
-                meshRenderer.shadowCastingMode = ShadowCastingMode.Off;
-                meshRenderer.receiveShadows = false;
-
-                var line = go.GetComponent<LineRenderer>();
-                line.sharedMaterials = new[] { lineMaterial };
-                line.loop = true;
-                line.useWorldSpace = false;
-                line.widthMultiplier = 0.006f;
-                line.numCornerVertices = 4;
-                line.numCapVertices = 4;
-                line.startColor = new Color(1f, 0.85f, 0.5f, 0.9f);
-                line.endColor = new Color(1f, 0.85f, 0.5f, 0.9f);
-                line.shadowCastingMode = ShadowCastingMode.Off;
-                line.receiveShadows = false;
-
                 AssetUtility.EnsureFolder(SetupPaths.ARPrefabs);
                 var prefab = PrefabUtility.SaveAsPrefabAsset(go, SetupPaths.PlanePrefab, out var success);
                 if (!success)
                     throw new System.InvalidOperationException("Saving the AR plane prefab failed.");
+                return prefab;
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        /// <summary>
+        /// One LiDAR mesh chunk: MeshFilter (geometry) + MeshCollider (raycasts, baked asynchronously by AR Foundation)
+        /// on the ScanMesh layer. The MeshRenderer is disabled: it only serves the diagnostics preview.
+        /// </summary>
+        public static GameObject BuildScanMeshPrefab(Material previewMaterial)
+        {
+            var go = new GameObject("LiDAR Mesh Chunk", typeof(MeshFilter), typeof(MeshCollider), typeof(MeshRenderer));
+            try
+            {
+                go.layer = SetupPaths.ScanMeshLayer;
+                var meshRenderer = go.GetComponent<MeshRenderer>();
+                meshRenderer.sharedMaterial = previewMaterial;
+                meshRenderer.shadowCastingMode = ShadowCastingMode.Off;
+                meshRenderer.receiveShadows = false;
+                meshRenderer.enabled = false;
+
+                AssetUtility.EnsureFolder(SetupPaths.ARPrefabs);
+                var prefab = PrefabUtility.SaveAsPrefabAsset(go, SetupPaths.ScanMeshPrefab, out var success);
+                if (!success)
+                    throw new System.InvalidOperationException("Saving the LiDAR mesh chunk prefab failed.");
                 return prefab;
             }
             finally

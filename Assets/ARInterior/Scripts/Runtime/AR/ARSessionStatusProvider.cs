@@ -280,7 +280,8 @@ namespace ARInterior.AR
                 m_LastLoggedSession = state;
             }
 
-            var planes = m_PlaneManager != null ? m_PlaneManager.trackables.count : 0;
+            // Walls are detected for the scan model, but only horizontal planes make the scene ready for placement.
+            var planes = ARPlaneSurfaceProvider.CountHorizontalPlanes(m_PlaneManager);
             var depth = OcclusionEvaluator.Evaluate(CollectOcclusionInputs(), k_StaleFrames);
             if (depth != m_LastDepth)
             {
@@ -515,7 +516,7 @@ namespace ARInterior.AR
                         "Starting the camera, please wait", planeCount);
                 case ARSessionState.Unsupported:
                     return new ExperienceStatus(ExperienceState.Unsupported, "AR not supported",
-                        "This device cannot run ARCore. Tap “Demo” to try the furniture tools in a virtual room.",
+                        "This device cannot run AR (ARKit/ARCore). Tap “Demo” to try the furniture tools in a virtual room.",
                         planeCount);
                 case ARSessionState.NeedsInstall:
                 case ARSessionState.Installing:

@@ -11,7 +11,8 @@ using UnityEngine.XR.ARSubsystems;
 namespace ARInterior.AR
 {
     /// <summary>
-    /// AR-mode surfaces: raycasts against detected horizontal planes and keeps each placed item on exactly one
+    /// AR-mode surfaces: raycasts against detected horizontal planes (falling back to the hidden LiDAR scene mesh)
+    /// and keeps each placed item on exactly one
     /// world anchor. Anchors are created when an item is placed and replaced only when a move finishes, so they
     /// never accumulate. Anchors are only ever created while tracking is stable: if the session removes an anchor
     /// or creation fails, the item keeps its last known pose and is re-anchored once tracking is valid again
@@ -29,6 +30,14 @@ namespace ARInterior.AR
         [SerializeField] bool m_AttachAnchorsToPlanes;
         [SerializeField, Range(0.05f, 2f)] float m_PendingCheckInterval = 0.25f;
 
+        [Header("LiDAR scene mesh (used where no plane has been detected)")]
+        [SerializeField] Camera m_Camera;
+        [Tooltip("Layers of the hidden scene-reconstruction mesh colliders.")]
+        [SerializeField] LayerMask m_SceneMeshMask;
+        [Tooltip("Mesh faces tilted more than this from horizontal are not placeable (degrees).")]
+        [SerializeField, Range(5f, 45f)] float m_MaxSceneMeshTilt = 20f;
+        [SerializeField, Range(1f, 15f)] float m_MaxSceneMeshDistance = 8f;
+
         static readonly List<ARRaycastHit> s_Hits = new List<ARRaycastHit>();
         static readonly List<float> s_HitHeights = new List<float>();
         static readonly List<ARRaycastHit> s_HorizontalHits = new List<ARRaycastHit>();
@@ -41,7 +50,22 @@ namespace ARInterior.AR
         float m_NextPendingCheck;
         int m_GaveUpCount;
 
-        public override bool HasSurfaces => m_PlaneManager != null && m_PlaneManager.trackables.count > 0;
+        public override bool HasSurfaces => CountHorizontalPlanes(m_PlaneManager) > 0;
+
+        /// <summary>Planes furniture can stand on (plane detection also reports walls for the scan model).</summary>
+        public static int CountHorizontalPlanes(ARPlaneManager planeManager)
+        {
+            if (planeManager == null)
+                return 0;
+            var count = 0;
+            foreach (var plane in planeManager.trackables)
+            {
+                if (plane.alignment == PlaneAlignment.HorizontalUp)
+                    count++;
+            }
+
+            return count;
+        }
         public int AnchorCount => m_Anchors.Count;
         public int PendingAnchorCount => m_Pending.Count;
 
@@ -50,6 +74,13 @@ namespace ARInterior.AR
             m_RaycastManager = raycastManager;
             m_PlaneManager = planeManager;
             m_AnchorManager = anchorManager;
+        }
+
+        /// <summary>Enables raycasts against the hidden LiDAR mesh colliders as a fallback to plane hits.</summary>
+        public void ConfigureSceneMesh(Camera viewCamera, LayerMask sceneMeshMask)
+        {
+            m_Camera = viewCamera;
+            m_SceneMeshMask = sceneMeshMask;
         }
 
         /// <summary>Anchors may only be created from poses measured while the device tracks normally.</summary>
@@ -145,7 +176,31 @@ namespace ARInterior.AR
         public override bool TryRaycast(Vector2 screenPosition, float preferredHeight, float tolerance, out SurfaceHit hit) =>
             TryRaycastInternal(screenPosition, preferredHeight, tolerance, out hit);
 
-        bool TryRaycastInternal(Vector2 screenPosition, float? preferredHeight, float tolerance, out SurfaceHit hit)
+        bool TryRaycastInternal(Vector2 screenPosition, float? preferredHeight, float tolerance, out SurfaceHit hit) =>
+            TryRaycastPlanes(screenPosition, preferredHeight, tolerance, out hit) ||
+            TryRaycastSceneMesh(screenPosition, out hit);
+
+        /// <summary>
+        /// LiDAR fallback: the reconstructed room mesh covers areas where ARKit has not (yet) fitted a plane, e.g.
+        /// small table tops or the floor right next to furniture. Only upward-facing faces within reach are accepted.
+        /// The mesh is hidden; its MeshColliders exist only for these raycasts.
+        /// </summary>
+        bool TryRaycastSceneMesh(Vector2 screenPosition, out SurfaceHit hit)
+        {
+            hit = default;
+            if (m_Camera == null || m_SceneMeshMask.value == 0)
+                return false;
+            var ray = m_Camera.ScreenPointToRay(screenPosition);
+            if (!Physics.Raycast(ray, out var physicsHit, m_MaxSceneMeshDistance, m_SceneMeshMask, QueryTriggerInteraction.Ignore))
+                return false;
+            if (!SurfaceMath.IsUpwardFacing(physicsHit.normal, m_MaxSceneMeshTilt))
+                return false;
+            hit = new SurfaceHit(new Pose(physicsHit.point, SurfaceMath.FloorRotationFacing(ray.direction)),
+                physicsHit.collider, physicsHit.distance);
+            return true;
+        }
+
+        bool TryRaycastPlanes(Vector2 screenPosition, float? preferredHeight, float tolerance, out SurfaceHit hit)
         {
             hit = default;
             if (m_RaycastManager == null || !m_RaycastManager.isActiveAndEnabled || m_RaycastManager.subsystem == null)
@@ -280,9 +335,14 @@ namespace ARInterior.AR
                 builder.Append("Centre hit: plane h ").Append((hit.pose.position.y - cameraY).ToString("+0.00;-0.00"))
                     .Append(" m · ").Append(hit.distance.ToString("0.00")).Append(" m away\n");
             }
+            else if (TryRaycastSceneMesh(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), out var meshHit))
+            {
+                builder.Append("Centre hit: LiDAR mesh h ").Append((meshHit.Pose.position.y - cameraY).ToString("+0.00;-0.00"))
+                    .Append(" m · ").Append(meshHit.Distance.ToString("0.00")).Append(" m away\n");
+            }
             else
             {
-                builder.Append("Centre hit: no plane\n");
+                builder.Append("Centre hit: no plane or mesh\n");
             }
         }
 

@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using ARInterior.Core;
 using ARInterior.Furniture;
@@ -70,6 +71,19 @@ namespace ARInterior.UI
         [SerializeField] HudButton m_SwitchSceneButton;
         [SerializeField] string m_AlternateSceneName = string.Empty;
 
+        [Header("Scan (AR scene only; empty in the demo scene)")]
+        [SerializeField] TMP_Text m_TitleLabel;
+        [SerializeField] SceneScanProvider m_Scanner;
+        [SerializeField] GameObject m_StartScreen;
+        [SerializeField] CanvasGroup m_StartScreenGroup;
+        [SerializeField] HudButton m_StartScanButton;
+        [SerializeField] TMP_Text m_StartCapabilityLabel;
+        [SerializeField] HudButton m_ScanControlButton;
+        [SerializeField] HudButton m_ScanPreviewButton;
+        [SerializeField, Range(0f, 1f)] float m_StartFadeDuration = 0.3f;
+
+        const string DefaultTitle = "AR Interior Design";
+
         readonly HashSet<Button> m_BoundButtons = new HashSet<Button>();
         SelectionManager m_Selection;
         PlacementController m_Placement;
@@ -88,6 +102,12 @@ namespace ARInterior.UI
         public IReadOnlyCollection<Button> BoundButtons => m_BoundButtons;
 
         public string AlternateSceneName => m_AlternateSceneName;
+
+        public SceneScanProvider Scanner => m_Scanner;
+
+        /// <summary>True while the start screen covers the camera view (AR scene, before the scan starts).</summary>
+        public bool StartScreenVisible => m_StartScreen != null && m_StartScreen.activeSelf &&
+                                          (m_StartScreenGroup == null || m_StartScreenGroup.blocksRaycasts);
 
         void Awake()
         {
@@ -109,6 +129,8 @@ namespace ARInterior.UI
             }
 
             BindButtons();
+            if (m_StartScreen != null)
+                m_StartScreen.SetActive(m_Scanner != null);
         }
 
         void OnEnable()
@@ -124,6 +146,8 @@ namespace ARInterior.UI
             m_Interaction.SettingsChanged += RefreshTools;
             m_Interaction.MessageShown += OnMessageShown;
             m_Transformer.TransformChanged += OnTransformChanged;
+            if (m_Scanner != null)
+                m_Scanner.ScanStateChanged += RefreshScan;
             RefreshAll();
         }
 
@@ -140,6 +164,8 @@ namespace ARInterior.UI
             m_Interaction.SettingsChanged -= RefreshTools;
             m_Interaction.MessageShown -= OnMessageShown;
             m_Transformer.TransformChanged -= OnTransformChanged;
+            if (m_Scanner != null)
+                m_Scanner.ScanStateChanged -= RefreshScan;
         }
 
         void OnDestroy()
@@ -204,6 +230,12 @@ namespace ARInterior.UI
             Bind(m_DepthSmoothingButton, ToggleDepthSmoothing);
             Bind(m_OcclusionMarginButton, ToggleOcclusionMargin);
             Bind(m_OcclusionSourceButton, ToggleOcclusionSource);
+            if (m_Scanner != null)
+            {
+                Bind(m_StartScanButton, StartScan);
+                Bind(m_ScanControlButton, ToggleScan);
+                Bind(m_ScanPreviewButton, ToggleScanPreview);
+            }
             if (m_DiagnosticsPanel != null)
                 m_DiagnosticsPanel.SetActive(false);
 
@@ -268,6 +300,129 @@ namespace ARInterior.UI
                 m_DiagnosticsButton.SetActive(visible);
             if (visible)
                 RefreshDiagnostics();
+        }
+
+        // ------------------------------------------------------------------ scan
+
+        /// <summary>Start button: starts the room scan and fades the start screen out.</summary>
+        public void StartScan()
+        {
+            if (!m_IsValid || m_Scanner == null)
+                return;
+            if (m_Scanner.Phase == ScanPhase.Unavailable)
+            {
+                m_Interaction.ShowMessage("AR is not available on this device. Try the demo room.");
+                return;
+            }
+
+            m_Scanner.BeginScan();
+            HideStartScreen();
+            RefreshScan();
+        }
+
+        /// <summary>Finish / Resume button.</summary>
+        public void ToggleScan()
+        {
+            if (!m_IsValid || m_Scanner == null)
+                return;
+            switch (m_Scanner.Phase)
+            {
+                case ScanPhase.Scanning:
+                    if (m_Scanner.FinishScan())
+                        m_Interaction.ShowMessage("Finishing the scan…");
+                    break;
+                case ScanPhase.Completed:
+                    if (m_Scanner.ResumeScan())
+                        m_Interaction.ShowMessage("Scanning resumed");
+                    break;
+                case ScanPhase.TrackingLost:
+                    m_Interaction.ShowMessage("Wait until tracking recovers, then finish the scan");
+                    break;
+                default:
+                    m_Interaction.ShowMessage("Please wait…");
+                    break;
+            }
+
+            RefreshScan();
+        }
+
+        /// <summary>Developer check that LiDAR geometry exists: shows the normally hidden scan mesh.</summary>
+        public void ToggleScanPreview()
+        {
+            if (!m_IsValid)
+                return;
+            if (m_Scanner == null || !m_Scanner.TryToggleGeometryPreview(out var visible))
+            {
+                m_Interaction.ShowMessage("The scan mesh preview needs an iPhone with LiDAR");
+                return;
+            }
+
+            if (m_ScanPreviewButton != null)
+            {
+                m_ScanPreviewButton.SetLabel(visible ? "Mesh: shown" : "Mesh: hidden");
+                m_ScanPreviewButton.SetActive(visible);
+            }
+
+            m_Interaction.ShowMessage(visible ? "Scan mesh preview on (diagnostics only)" : "Scan mesh hidden");
+            RefreshDiagnostics();
+        }
+
+        void HideStartScreen()
+        {
+            if (m_StartScreen == null || !m_StartScreen.activeSelf)
+                return;
+            if (m_StartScreenGroup != null && m_StartFadeDuration > 0f && isActiveAndEnabled)
+                StartCoroutine(FadeOutStartScreen());
+            else
+                m_StartScreen.SetActive(false);
+        }
+
+        IEnumerator FadeOutStartScreen()
+        {
+            // Touches pass through immediately; only the visual fades.
+            m_StartScreenGroup.interactable = false;
+            m_StartScreenGroup.blocksRaycasts = false;
+            var elapsed = 0f;
+            while (elapsed < m_StartFadeDuration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                m_StartScreenGroup.alpha = 1f - Mathf.SmoothStep(0f, 1f, elapsed / m_StartFadeDuration);
+                yield return null;
+            }
+
+            m_StartScreen.SetActive(false);
+            m_StartScreenGroup.alpha = 1f;
+            m_StartScreenGroup.interactable = true;
+            m_StartScreenGroup.blocksRaycasts = true;
+        }
+
+        void RefreshScan()
+        {
+            var phase = m_Scanner != null ? m_Scanner.Phase : ScanPhase.Idle;
+            var capability = m_Scanner != null ? m_Scanner.Capability : ScanCapability.Checking;
+            if (m_TitleLabel != null)
+                m_TitleLabel.text = m_Scanner != null && phase != ScanPhase.Idle
+                    ? ScanStatusText.Title(phase, capability)
+                    : DefaultTitle;
+            if (m_Scanner == null)
+                return;
+
+            if (m_StartCapabilityLabel != null)
+                m_StartCapabilityLabel.text = ScanStatusText.StartDescription(
+                    phase == ScanPhase.Unavailable ? ScanCapability.Unsupported : capability);
+            m_StartScanButton?.SetInteractable(phase != ScanPhase.Unavailable);
+
+            if (m_ScanControlButton != null)
+            {
+                var label = ScanStatusText.ControlLabel(phase);
+                m_ScanControlButton.gameObject.SetActive(label != null);
+                if (label != null)
+                {
+                    m_ScanControlButton.SetLabel(label);
+                    m_ScanControlButton.SetInteractable(ScanStatusText.ControlInteractable(phase));
+                    m_ScanControlButton.SetActive(phase == ScanPhase.Scanning);
+                }
+            }
         }
 
         /// <summary>A/B test for hand occlusion: smoothed depth is stable but slow to show moving objects.</summary>
@@ -340,6 +495,8 @@ namespace ARInterior.UI
                 return;
             m_DiagnosticsText.Clear();
             m_Status.AppendDiagnostics(m_DiagnosticsText);
+            if (m_Scanner != null)
+                m_Scanner.AppendDiagnostics(m_DiagnosticsText);
             var surfaces = m_Interaction.Surfaces;
             if (surfaces != null)
                 surfaces.AppendDiagnostics(m_DiagnosticsText);
@@ -408,6 +565,7 @@ namespace ARInterior.UI
             RefreshTools();
             RefreshCatalog();
             RefreshGuidance();
+            RefreshScan();
         }
 
         void RefreshStatus()

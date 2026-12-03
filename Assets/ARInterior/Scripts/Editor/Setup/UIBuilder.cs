@@ -53,8 +53,10 @@ namespace ARInterior.EditorTools.Setup
         const int UILayer = 5;
         const float Pt = 2.77f;
 
+        /// <param name="scanner">AR scene: the room scanner (adds the start screen, scan button and mesh preview
+        /// toggle; the scene switch moves onto the start screen). Demo scene: null.</param>
         public static ARInteriorHUD Build(Style style, InteractionController interaction, FurnitureCatalog catalog,
-            string alternateSceneName, string alternateSceneLabel)
+            string alternateSceneName, string alternateSceneLabel, SceneScanProvider scanner = null)
         {
             if (style.Font == null)
                 throw new System.InvalidOperationException("TextMeshPro font asset missing; import TMP Essential Resources first.");
@@ -83,9 +85,22 @@ namespace ARInterior.EditorTools.Setup
             var topBar = CreateRect("Top Bar", safeArea);
             Anchor(topBar, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(-32f, 44f * Pt));
 
-            var switchButton = CreateCapsuleTextButton("Switch Scene Button", topBar, style, alternateSceneLabel, 15f,
-                Glass, SystemBlue, Label, Color.white, 44f * Pt);
-            Anchor((RectTransform)switchButton.transform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(96f * Pt, 44f * Pt));
+            // Top-left: the scan button (Finish / Resume) in AR, the scene switch in the demo scene.
+            HudButton switchButton = null;
+            HudButton scanControlButton = null;
+            if (scanner == null)
+            {
+                switchButton = CreateCapsuleTextButton("Switch Scene Button", topBar, style, alternateSceneLabel, 15f,
+                    Glass, SystemBlue, Label, Color.white, 44f * Pt);
+                Anchor((RectTransform)switchButton.transform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(96f * Pt, 44f * Pt));
+            }
+            else
+            {
+                scanControlButton = CreateCapsuleTextButton("Scan Control Button", topBar, style, "Finish", 15f,
+                    Glass, SystemBlue, Label, Color.white, 44f * Pt);
+                Anchor((RectTransform)scanControlButton.transform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(96f * Pt, 44f * Pt));
+                scanControlButton.gameObject.SetActive(false);
+            }
 
             var statusPill = CreateCapsulePanel("Status Pill", topBar, style, Glass, 44f * Pt, false);
             Anchor(statusPill, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(40f, 0f), new Vector2(176f * Pt, 44f * Pt));
@@ -122,6 +137,16 @@ namespace ARInterior.EditorTools.Setup
             Anchor((RectTransform)marginButton.transform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(268f, 14f), new Vector2(220f, 56f));
             var sourceButton = CreateCapsuleTextButton("Occlusion Source Button", diagnosticsPanel, style, "Source: Depth", 9f, diagIdle, SystemBlue, Color.white, Color.white, 56f);
             Anchor((RectTransform)sourceButton.transform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(500f, 14f), new Vector2(244f, 56f));
+            HudButton previewButton = null;
+            if (scanner != null)
+            {
+                // Second button row for the scan mesh preview (developer check that LiDAR geometry exists).
+                diagnosticsPanel.sizeDelta = new Vector2(760f, 720f);
+                diagnosticsLabel.rectTransform.anchoredPosition = new Vector2(0f, 66f);
+                diagnosticsLabel.rectTransform.sizeDelta = new Vector2(-40f, -168f);
+                previewButton = CreateCapsuleTextButton("Scan Mesh Preview Button", diagnosticsPanel, style, "Mesh: hidden", 9f, diagIdle, SystemBlue, Color.white, Color.white, 56f);
+                Anchor((RectTransform)previewButton.transform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 84f), new Vector2(240f, 56f));
+            }
             diagnosticsPanel.gameObject.SetActive(false);
 
             // ---------------------------------------------------------------- guidance (touch-transparent HUD pill)
@@ -272,6 +297,52 @@ namespace ARInterior.EditorTools.Setup
             for (var i = 0; i < catalog.Items.Count; i++)
                 cards.Add(CreateCatalogRow(content, style, catalog.Items[i], i == catalog.Items.Count - 1));
 
+            // ---------------------------------------------------------------- start screen (AR only, topmost)
+            // Live camera under a light dimming, one bottom card within thumb reach: what the app does, what this
+            // device can scan with (LiDAR or camera-only fallback) and one primary action.
+            RectTransform startRoot = null;
+            CanvasGroup startGroup = null;
+            HudButton startButton = null;
+            TextMeshProUGUI capabilityLabel = null;
+            if (scanner != null)
+            {
+                startRoot = CreateRect("Start Screen", safeArea);
+                Stretch(startRoot);
+                startGroup = startRoot.gameObject.AddComponent<CanvasGroup>();
+                var startDim = CreateImage("Start Dimming", startRoot, null, new Color(0f, 0f, 0f, 0.35f), true);
+                Stretch(startDim.rectTransform);
+                startDim.rectTransform.offsetMin = new Vector2(-400f, -400f);
+                startDim.rectTransform.offsetMax = new Vector2(400f, 400f);
+
+                var card = CreateRoundedPanel("Start Card", startRoot, style, new Color(1f, 1f, 1f, 0.92f), 32f * Pt, true);
+                Anchor(card, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(-32f, 330f * Pt));
+
+                var caption = CreateText("Start Caption", card, style, "ROOM SCAN", 13f * Pt, FontStyles.Bold, TextAlignmentOptions.TopLeft, SystemBlue);
+                Anchor(caption.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f * Pt), new Vector2(-48f * Pt, 18f * Pt));
+                var startTitle = CreateText("Start Title", card, style, "AR Interior Design", 28f * Pt, FontStyles.Bold, TextAlignmentOptions.TopLeft, Label);
+                Anchor(startTitle.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -46f * Pt), new Vector2(-48f * Pt, 36f * Pt));
+                startTitle.enableAutoSizing = true;
+                startTitle.fontSizeMin = 20f * Pt;
+                startTitle.fontSizeMax = 28f * Pt;
+                var subtitle = CreateText("Start Subtitle", card, style, "Scan your room, then place furniture in it.", 16f * Pt, FontStyles.Normal, TextAlignmentOptions.TopLeft, SecondaryLabel);
+                subtitle.textWrappingMode = TextWrappingModes.Normal;
+                Anchor(subtitle.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -88f * Pt), new Vector2(-48f * Pt, 44f * Pt));
+
+                var capabilityDot = CreateImage("Capability Dot", card, style.Circle, SystemBlue, false);
+                Anchor(capabilityDot.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(24f * Pt, -152f * Pt), new Vector2(8f * Pt, 8f * Pt));
+                capabilityLabel = CreateText("Capability Label", card, style, "Checking this device…", 13f * Pt, FontStyles.Normal, TextAlignmentOptions.MidlineLeft, TertiaryLabel);
+                capabilityLabel.textWrappingMode = TextWrappingModes.Normal;
+                Anchor(capabilityLabel.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(8f * Pt, -134f * Pt), new Vector2(-64f * Pt, 38f * Pt));
+
+                startButton = CreateCapsuleTextButton("Start Scan Button", card, style, "Start Scanning", 17f,
+                    SystemBlue, SystemBlue, Color.white, Color.white, 52f * Pt);
+                Anchor((RectTransform)startButton.transform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 72f * Pt), new Vector2(-48f * Pt, 52f * Pt));
+                // The scene switch lives here in AR: highlighted (filled) when AR is unsupported.
+                switchButton = CreateCapsuleTextButton("Switch Scene Button", card, style, "Try the Demo Room", 15f,
+                    Clear, SystemBlue, SystemBlue, Color.white, 44f * Pt);
+                Anchor((RectTransform)switchButton.transform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 20f * Pt), new Vector2(-48f * Pt, 44f * Pt));
+            }
+
             // ---------------------------------------------------------------- wiring
             SerializedFields.Set(hud, "m_Interaction", interaction);
             SerializedFields.Set(hud, "m_StatusLabel", statusLabel);
@@ -305,6 +376,17 @@ namespace ARInterior.EditorTools.Setup
             SerializedFields.Set(hud, "m_OcclusionMarginButton", marginButton);
             SerializedFields.Set(hud, "m_OcclusionSourceButton", sourceButton);
             SerializedFields.SetString(hud, "m_AlternateSceneName", alternateSceneName);
+            SerializedFields.Set(hud, "m_TitleLabel", title);
+            if (scanner != null)
+            {
+                SerializedFields.Set(hud, "m_Scanner", scanner);
+                SerializedFields.Set(hud, "m_StartScreen", startRoot.gameObject);
+                SerializedFields.Set(hud, "m_StartScreenGroup", startGroup);
+                SerializedFields.Set(hud, "m_StartScanButton", startButton);
+                SerializedFields.Set(hud, "m_StartCapabilityLabel", capabilityLabel);
+                SerializedFields.Set(hud, "m_ScanControlButton", scanControlButton);
+                SerializedFields.Set(hud, "m_ScanPreviewButton", previewButton);
+            }
 
             // Only the active tool's options are visible at runtime; start in Select mode with the sheet closed.
             moveOptions.gameObject.SetActive(false);

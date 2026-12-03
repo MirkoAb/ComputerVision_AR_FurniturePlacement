@@ -31,7 +31,10 @@ namespace ARInterior.EditorTools.Setup
         public const string MaskMaterial = Materials + "/SelectionStencilMask.mat";
         public const string GizmoMaterial = Materials + "/MoveGizmo.mat";
         public const string PlaneGridMaterial = Materials + "/ARPlaneGrid.mat";
-        public const string PlaneLineMaterial = Materials + "/ARPlaneBoundary.mat";
+        public const string ScanMeshPrefab = ARPrefabs + "/LiDARMeshChunk.prefab";
+        public const string ReticleMaterial = Materials + "/PlacementReticle.mat";
+        public const string AppIconFolder = Root + "/Art/AppIcon";
+        public const string AppIcon = AppIconFolder + "/AppIcon.png";
         public const string GizmoMesh = Models + "/MoveGizmoArrow.asset";
         public const string DemoRoomMesh = Models + "/DemoRoom.asset";
         public const string TmpFont = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
@@ -53,6 +56,8 @@ namespace ARInterior.EditorTools.Setup
         public const string FurnitureLayerName = "Furniture";
         public const string GizmoLayerName = "Gizmo";
         public const string DemoSurfaceLayerName = "DemoSurface";
+        public const int ScanMeshLayer = 11;
+        public const string ScanMeshLayerName = "ScanMesh";
 
         public const string ApplicationIdentifier = "com.university.arinteriordesign";
         public const string ProductName = "AR Interior Design";

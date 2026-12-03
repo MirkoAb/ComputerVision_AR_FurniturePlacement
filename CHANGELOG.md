@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.4.0 — unreleased (LiDAR scene reconstruction, scanning without a visible grid)
+
+### Audit findings (before this version)
+- LiDAR was used **only for depth occlusion** (`AROcclusionManager`). There was no `ARMeshManager`, so ARKit
+  Scene Reconstruction never ran and no room geometry was collected.
+- Plane detection was horizontal-only and planes were drawn with `ARPlaneMeshVisualizer` (grid + boundary line).
+- The app had no explicit scan lifecycle (start / finish) and no device-capability check for LiDAR.
+
+### Added
+- `LiDARSceneScanner` (+ `SceneScanProvider` abstraction, pure `ScanStateMachine`): Idle → Initializing → Scanning →
+  Processing → Completed, with Tracking Lost as an overlay that keeps all data. LiDAR is decided at runtime (meshing
+  subsystem loaded + scene-depth support or real mesh data), never assumed; otherwise plane detection only.
+- `ARMeshManager` ("Scene Reconstruction (LiDAR)") under the XR Origin. Mesh chunks have a MeshCollider on the new
+  `ScanMesh` layer (layer 11) and a **disabled** MeshRenderer. Meshing starts with the scan, stops when the scan
+  completes (meshes and colliders are kept), resumes on "Resume".
+- Placement raycasts fall back to the hidden LiDAR mesh (upward faces ≤ 20°, ≤ 8 m) where no plane exists yet.
+- Start screen (AR scene): live camera, bottom card with device capability (LiDAR / camera-only), "Start Scanning"
+  and "Try the Demo Room". Scan button top-left (Finish / Resume), scan phase shown in the status capsule title.
+- `PlacementReticle`: small ring under the screen centre, only while an item is armed — the only scan visual left.
+- Diagnostics: scan phase, capability, meshing state, chunks/triangles, update rate, centre hit on the LiDAR mesh,
+  and a "Mesh: hidden/shown" developer preview toggle.
+- New app icon (`Assets/ARInterior/Art/AppIcon/AppIcon.png`, 1024 px, opaque) assigned to all iOS icon slots.
+- Tests: `ScanStateMachineTests` (EditMode, 11), `ScanningTests` (PlayMode, 3).
+
+### Changed
+- Plane detection: horizontal + vertical. Only horizontal-up planes count as "surfaces" for readiness/placement.
+- AR plane prefab is `ARPlane` only (no renderer, no line): planes are tracked but never drawn.
+- The plane grid material now only serves the LiDAR mesh preview; the plane boundary material is no longer built.
+- iOS player settings pinned: IL2CPP, ARM64, Metal; home indicator auto-hides. Version 1.4.0 (build 5).
+- Screen stays awake while a scan is running.
+
 ## 1.3.0 — unreleased (iPhone becomes the primary platform)
 
 ### Changed — iOS-style HUD (Apple Human Interface Guidelines)

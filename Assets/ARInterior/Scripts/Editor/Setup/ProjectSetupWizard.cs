@@ -122,14 +122,16 @@ namespace ARInterior.EditorTools.Setup
             var outline = MaterialLibrary.BuildOutlineMaterial();
             var mask = MaterialLibrary.BuildMaskMaterial();
             var gizmoMaterial = MaterialLibrary.BuildUnlitColorMaterial(SetupPaths.GizmoMaterial, Color.white, CompareFunction.Always);
-            var planeLine = MaterialLibrary.BuildUnlitColorMaterial(SetupPaths.PlaneLineMaterial, Color.white, CompareFunction.LessEqual);
-            var planeGrid = MaterialLibrary.BuildPlaneGridMaterial();
+            // The grid material is no longer drawn on planes; it is the developer preview of the hidden LiDAR mesh.
+            var scanPreview = MaterialLibrary.BuildPlaneGridMaterial();
+            var reticleMaterial = MaterialLibrary.BuildUnlitColorMaterial(SetupPaths.ReticleMaterial, new Color(1f, 1f, 1f, 0.9f), CompareFunction.LessEqual);
 
             Log("Furniture models, thumbnails, prefabs and catalogue");
             var catalog = FurnitureAssetBuilder.BuildAll(materials);
 
-            Log("AR plane prefab and move gizmo");
-            var planePrefab = SceneBuilder.BuildPlanePrefab(planeGrid, planeLine);
+            Log("AR plane prefab (hidden), LiDAR mesh chunk prefab and move gizmo");
+            var planePrefab = SceneBuilder.BuildPlanePrefab();
+            var scanMeshPrefab = SceneBuilder.BuildScanMeshPrefab(scanPreview);
             var gizmoMesh = SceneBuilder.BuildGizmoArrowMesh();
 
             Log("UI sprites and icons");
@@ -143,6 +145,8 @@ namespace ARInterior.EditorTools.Setup
                 MaskMaterial = mask,
                 GizmoMaterial = gizmoMaterial,
                 PlanePrefab = planePrefab,
+                ScanMeshPrefab = scanMeshPrefab,
+                ReticleMaterial = reticleMaterial,
                 GizmoArrowMesh = gizmoMesh,
                 Materials = materials,
                 UIStyle = new UIBuilder.Style
@@ -163,6 +167,7 @@ namespace ARInterior.EditorTools.Setup
             Log("Android player settings and XR (ARCore)");
             PlatformSetup.ConfigurePlayerSettings();
             PlatformSetup.ConfigureXR();
+            PlatformSetup.ConfigureAppIcon();
 
             Log("Scenes");
             SceneBuilder.BuildDemoScene(context);

@@ -27,8 +27,8 @@ namespace ARInterior.EditorTools.Setup
         public const string ARKitLoaderTypeName = "UnityEngine.XR.ARKit.ARKitLoader";
         public const string ARKitLoaderDefine = "UNITY_XR_ARKIT_LOADER_ENABLED";
         public const string MinimumIOSVersion = "16.0";
-        public const string Version = "1.3.0";
-        public const int BuildNumber = 4;
+        public const string Version = "1.4.0";
+        public const int BuildNumber = 5;
         public const string CameraUsageDescription =
             "The camera shows your room so you can place virtual furniture in it.";
 
@@ -42,6 +42,7 @@ namespace ARInterior.EditorTools.Setup
             SetLayer(layers, SetupPaths.FurnitureLayer, SetupPaths.FurnitureLayerName);
             SetLayer(layers, SetupPaths.GizmoLayer, SetupPaths.GizmoLayerName);
             SetLayer(layers, SetupPaths.DemoSurfaceLayer, SetupPaths.DemoSurfaceLayerName);
+            SetLayer(layers, SetupPaths.ScanMeshLayer, SetupPaths.ScanMeshLayerName);
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -68,6 +69,14 @@ namespace ARInterior.EditorTools.Setup
             PlayerSettings.iOS.cameraUsageDescription = CameraUsageDescription;
             PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneAndiPad;
             PlayerSettings.iOS.appleEnableAutomaticSigning = true;
+            // Pinned explicitly (these are Unity's iOS defaults): IL2CPP is the only iOS backend, every ARKit device is
+            // ARM64, and ARKit's camera background and LiDAR depth need Metal.
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.iOS, ScriptingImplementation.IL2CPP);
+            PlayerSettings.SetArchitecture(NamedBuildTarget.iOS, IOSArchitectureARM64);
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.iOS, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.iOS, new[] { GraphicsDeviceType.Metal });
+            // Full-screen camera view: the home indicator fades out until the user touches the bottom edge.
+            PlayerSettings.iOS.hideHomeButton = true;
 
             // ARCore (AR Foundation 6.6 on Unity 6000.5+) requires API 26 with OpenGLES3.
             PlayerSettings.Android.minSdkVersion = MinimumSdk;
@@ -92,6 +101,49 @@ namespace ARInterior.EditorTools.Setup
                     serialized.ApplyModifiedPropertiesWithoutUndo();
                 }
             }
+        }
+
+        /// <summary>PlayerSettings architecture value for iOS ARM64.</summary>
+        public const int IOSArchitectureARM64 = 1;
+
+        /// <summary>
+        /// Imports the app icon (1024 px, opaque: iOS rejects icons with alpha) and assigns it as the default icon and
+        /// to every iOS icon slot (application, spotlight, settings, notification, store). iOS applies the rounded
+        /// mask itself, so the artwork is a full-bleed square.
+        /// </summary>
+        public static void ConfigureAppIcon()
+        {
+            AssetDatabase.ImportAsset(SetupPaths.AppIcon, ImportAssetOptions.ForceSynchronousImport);
+            var importer = AssetImporter.GetAtPath(SetupPaths.AppIcon) as TextureImporter;
+            if (importer == null)
+                throw new System.InvalidOperationException($"App icon not found at {SetupPaths.AppIcon}.");
+            importer.textureType = TextureImporterType.Default;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            importer.mipmapEnabled = false;
+            importer.alphaSource = TextureImporterAlphaSource.None;
+            importer.alphaIsTransparency = false;
+            importer.sRGBTexture = true;
+            importer.maxTextureSize = 1024;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.SaveAndReimport();
+
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(SetupPaths.AppIcon);
+            if (icon == null)
+                throw new System.InvalidOperationException($"App icon at {SetupPaths.AppIcon} could not be loaded as a texture.");
+            PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
+            foreach (var kind in new[] { IconKind.Application, IconKind.Spotlight, IconKind.Settings, IconKind.Notification, IconKind.Store })
+            {
+                var sizes = PlayerSettings.GetIconSizes(NamedBuildTarget.iOS, kind);
+                if (sizes.Length > 0)
+                    PlayerSettings.SetIcons(NamedBuildTarget.iOS, Enumerable.Repeat(icon, sizes.Length).ToArray(), kind);
+            }
+        }
+
+        /// <summary>True when every iOS application icon slot uses the project icon.</summary>
+        public static bool HasAppIcon()
+        {
+            var icons = PlayerSettings.GetIcons(NamedBuildTarget.iOS, IconKind.Application);
+            return icons.Length > 0 && icons.All(icon => icon != null && AssetDatabase.GetAssetPath(icon) == SetupPaths.AppIcon);
         }
 
         public static void ConfigureXR()

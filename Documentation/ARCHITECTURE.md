@@ -193,3 +193,29 @@ materials are referenced by the scenes. Verified in rendered screenshots (Editor
 in place (sub-mesh assets are matched by name so prefab references survive), overwrites prefabs at the same
 path (GUIDs stay stable) and rebuilds both scenes from an empty scene. The URP renderer feature is added only
 if missing (validator requires exactly one). Re-running the wizard produced no duplicates (verified).
+
+## Room scan and LiDAR (1.4.0)
+
+Geometry generation and visualisation are separate:
+
+| Data | Produced by | Kept as | Visible |
+|---|---|---|---|
+| Planes (horizontal + vertical) | `ARPlaneManager` | `ARPlane` trackables (pose, boundary, alignment, classification) | never (prefab has no renderer) |
+| LiDAR room mesh | `ARMeshManager` (ARKit Scene Reconstruction) | MeshFilter + MeshCollider per chunk, layer `ScanMesh` | only via the diagnostics preview |
+| Placement hint | `PlacementReticle` | — | small ring, only while an item is armed |
+
+- `SceneScanProvider` (Core) — abstract scan lifecycle for the HUD; `LiDARSceneScanner` (AR) implements it.
+  The demo scene has no scanner (HUD hides the scan UI).
+- `ScanStateMachine` (Core, pure) — Idle → Initializing → Scanning → Processing → Completed (⇄ Resume).
+  Tracking Lost is an overlay over the underlying phase; Processing ends when geometry has been quiet for 0.75 s
+  or after 4 s.
+- Capability check (`LiDARSceneScanner.UpdateCapability`): Unsupported session → Unsupported; no
+  `XRMeshSubsystem` in the active loader → PlanesOnly; meshing subsystem + scene depth supported, or any mesh
+  received → LiDAR; meshing subsystem but no mesh within 6 s of tracking → PlanesOnly.
+- Meshing lifecycle: `ARMeshManager` is disabled in the scene, enabled while the scan collects data
+  (Initializing / Scanning / Processing, also during tracking loss), disabled on Completed — existing chunks and
+  colliders stay, so raycasts keep working with zero meshing cost. Colliders are baked asynchronously by AR Foundation.
+- Raycasts (`ARPlaneSurfaceProvider`): AR plane hits first (same-height preference unchanged), then
+  `Physics.Raycast` on `ScanMesh` accepting upward faces (≤ 20°) within 8 m. Furniture picking uses the Furniture
+  layer only, so the scan mesh never blocks selection.
+- Readiness: `ARSessionStatusProvider` counts horizontal-up planes only.

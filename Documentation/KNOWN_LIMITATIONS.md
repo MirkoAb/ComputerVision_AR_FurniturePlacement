@@ -94,3 +94,17 @@
 
 None known at delivery time. Defects found and fixed during development are listed in
 [TEST_REPORT.md](TEST_REPORT.md#defects-found-and-fixed).
+
+## LiDAR scan (1.4.0) — NOT RUN on a device
+
+- Not compiled, not run in Unity and not tested on an iPhone by Claude (no Unity/Xcode/device access from its shell).
+  Run `Builds/ci/run_full_ios.command`, then `Documentation/IPHONE_TEST_CHECKLIST.md`.
+- LiDAR detection relies on the ARKit meshing subsystem plus scene-depth support or real mesh data; on an unknown
+  device it may show "Checking" for up to 6 s after the scan starts.
+- Completed scans freeze the mesh (no meshing cost). Areas first seen after "Finish" rely on plane detection until
+  the user taps "Resume".
+- The scan mesh is used for placement raycasts only (no occlusion by the mesh — depth occlusion is unchanged, no
+  physics for furniture, no export or persistence of the scan).
+- Mesh classification (floor/wall/table labels) is not enabled.
+- The scene switch is on the start screen in AR; after starting a scan the demo room is reached by restarting the app.
+- Thermal state is not measured by the app (no native plugin); check heat manually during a 10-minute scan.

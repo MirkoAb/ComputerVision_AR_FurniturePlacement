@@ -24,6 +24,12 @@ Input pipeline: `TouchInputRouter` (UI raycast at touch-down → UI pointers ign
 (tap/drag/two-finger state machine) → `InteractionController` (mode logic) → `TransformController`
 (**only** writer of furniture transforms, owner lock) / `PlacementController` / `SelectionManager` (+ `SelectionOutline`).
 
+Room scan (1.4.0): `LiDARSceneScanner` (`SceneScanProvider`, pure `ScanStateMachine` in Core) drives a disabled-by-default
+`ARMeshManager` under the XR Origin (ARKit Scene Reconstruction). Mesh chunks: MeshCollider on layer `ScanMesh` (11),
+MeshRenderer disabled (diagnostics preview only). Planes: horizontal + vertical, prefab = `ARPlane` only (nothing drawn);
+readiness/placement use horizontal-up planes, with raycast fallback to the LiDAR mesh. LiDAR is detected at runtime,
+fallback = plane detection. `PlacementReticle` is the only scan visual. AR HUD has a start screen + Finish/Resume button.
+
 Abstractions with two implementations each:
 - `SurfaceProvider` → `ARPlaneSurfaceProvider` (AR raycast + anchors) | `PhysicsSurfaceProvider` (Demo).
 - `ExperienceStatusProvider` → `ARSessionStatusProvider` | `DemoStatusProvider`.
@@ -40,7 +46,7 @@ Assemblies: `ARInterior.Runtime`, `ARInterior.Editor`, `ARInterior.Tests.EditMod
   `UIBuilder`, `FurnitureAssetBuilder`, `MaterialLibrary`, `PlatformSetup`, `RenderPipelineSetup`, `ProjectValidator`,
   `AndroidBuilder`.
 - `Assets/ARInterior/Scripts/Editor/Modeling/` — procedural meshes (`MeshBuilder`, `FurnitureFactory`), textures, icons, thumbnails.
-- `Assets/ARInterior/Scenes/` — `MainARScene`, `DemoScene` (generated). `Prefabs/Furniture/` — 10 prefabs.
+- `Assets/ARInterior/Scenes/` — `MainARScene`, `DemoScene` (generated). `Prefabs/Furniture/` — 10 prefabs. `Prefabs/AR/` — hidden plane + LiDAR mesh chunk.
   `Tests/` — EditMode, PlayMode.
 - `Documentation/` — full doc set. `Builds/Android/`, `Delivery/` — APK (+ source ZIP in `Delivery/`).
 
@@ -51,6 +57,9 @@ move (floor / axis / gizmo); rotate (per axis, snap); scale (drag / pinch, min�
 mobile HUD with catalogue and status; diagnostics panel (v1.2); safe area; real-world (hand) occlusion via ARCore environment depth (v1.1, device-untested); Demo scene with orbit camera; idempotent setup wizard, validator, APK builder.
 
 ## 6. Current State
+- **1.4.0 (build 5), 2026-12-03: code written, NOT compiled / NOT run / NOT device-tested** — LiDAR scene reconstruction,
+  hidden plane/mesh visuals, scan lifecycle UI, start screen, app icon (`Art/AppIcon/AppIcon.png`), iOS IL2CPP/ARM64/Metal
+  pinned. Next: user runs `Builds/ci/run_full_ios.command`, then `Documentation/IPHONE_TEST_CHECKLIST.md`.
 Version 1.0.0 (2026-10-23) delivered; 1.1.0 built 2026-11-23 (pipeline PASSED, not device-tested; APK backed up in
 `Builds/Archive/v1.1.0/`). **1.2.0 (code 3) built 2026-11-25: pipeline PASSED** (EditMode 103/103, PlayMode 25 + 2 skipped,
 APK `Builds/Android/ARInteriorDesign.apk`); device tests pending — `Documentation/DEVICE_TEST_CHECKLIST.md` (Galaxy S25 Ultra).
@@ -88,6 +97,7 @@ APK `Builds/Android/ARInteriorDesign.apk`); device tests pending — `Documentat
 - No new dependencies or Android permissions without need; no TODOs, empty catches or fake implementations.
 
 ## 9. Next Steps
+- 1.4.0: run the iOS pipeline, fix compile/test output, then the iPhone checklist (LiDAR and non-LiDAR device).
 - 1.3.0 iOS: user installs iOS Build Support + Xcode 26, runs `run_pipeline.command` then `run_pipeline_ios.command`,
   opens the Xcode project, sets the team, runs on the iPhone; test LiDAR vs People source with the diagnostics panel.
 - After the ARKit package is resolved: consider a combined ARKit background shader (People mask + LiDAR depth +

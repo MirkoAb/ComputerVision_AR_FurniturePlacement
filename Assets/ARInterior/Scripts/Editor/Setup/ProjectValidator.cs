@@ -27,7 +27,12 @@ namespace ARInterior.EditorTools.Setup
         const float DimensionTolerance = 0.04f;
 
         /// <summary>Serialized references that may legitimately be empty.</summary>
-        static readonly HashSet<string> OptionalReferences = new HashSet<string> { "m_EventSystem", "m_Icon" };
+        // Scan references are AR-only (null in the demo scene); the AR checks below require them explicitly.
+        static readonly HashSet<string> OptionalReferences = new HashSet<string>
+        {
+            "m_EventSystem", "m_Icon", "m_Scanner", "m_StartScreen", "m_StartScreenGroup", "m_StartScanButton",
+            "m_StartCapabilityLabel", "m_ScanControlButton", "m_ScanPreviewButton"
+        };
 
         [MenuItem("AR Interior/3. Validate Project", priority = 2)]
         public static void ValidateMenu()
@@ -231,6 +236,15 @@ namespace ARInterior.EditorTools.Setup
                 problems.Add("iOS camera usage description is empty (iOS terminates AR apps without it)");
             if (PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.iOS) != SetupPaths.ApplicationIdentifier)
                 problems.Add("iOS bundle identifier does not match the Android application id");
+            if (PlayerSettings.GetScriptingBackend(NamedBuildTarget.iOS) != ScriptingImplementation.IL2CPP)
+                problems.Add("iOS scripting backend must be IL2CPP");
+            if (PlayerSettings.GetArchitecture(NamedBuildTarget.iOS) != PlatformSetup.IOSArchitectureARM64)
+                problems.Add("iOS architecture must be ARM64");
+            var iosApis = PlayerSettings.GetGraphicsAPIs(BuildTarget.iOS);
+            if (iosApis.Length == 0 || iosApis[0] != GraphicsDeviceType.Metal)
+                problems.Add("Metal must be the iOS graphics API");
+            if (!PlatformSetup.HasAppIcon())
+                problems.Add($"iOS app icon slots must use {SetupPaths.AppIcon}");
             if (PlayerSettings.Android.minSdkVersion < PlatformSetup.MinimumSdk)
                 problems.Add($"Android min SDK {PlayerSettings.Android.minSdkVersion} is below {PlatformSetup.MinimumSdk}");
             if (PlayerSettings.GetScriptingBackend(NamedBuildTarget.Android) != ScriptingImplementation.IL2CPP)
@@ -325,6 +339,57 @@ namespace ARInterior.EditorTools.Setup
                 var planeManager = UnityEngine.Object.FindAnyObjectByType<ARPlaneManager>(FindObjectsInactive.Include);
                 if (planeManager != null && planeManager.planePrefab == null)
                     problems.Add($"{name}: ARPlaneManager has no plane prefab");
+                if (planeManager != null && planeManager.planePrefab != null &&
+                    planeManager.planePrefab.GetComponentsInChildren<Renderer>(true).Length > 0)
+                    problems.Add($"{name}: the AR plane prefab must not render anything (scanning without a visible grid)");
+                if (planeManager != null && (planeManager.requestedDetectionMode & UnityEngine.XR.ARSubsystems.PlaneDetectionMode.Vertical) == 0)
+                    problems.Add($"{name}: plane detection must include vertical planes");
+
+                // LiDAR scene reconstruction: geometry kept, visualisation hidden, meshing started by the scan.
+                RequireOne<ARMeshManager>();
+                RequireOne<LiDARSceneScanner>();
+                var meshManager = UnityEngine.Object.FindAnyObjectByType<ARMeshManager>(FindObjectsInactive.Include);
+                if (meshManager != null)
+                {
+                    if (meshManager.GetComponentInParent<Unity.XR.CoreUtils.XROrigin>(true) == null)
+                        problems.Add($"{name}: ARMeshManager must be a child of the XR Origin");
+                    if (meshManager.enabled)
+                        problems.Add($"{name}: ARMeshManager must start disabled (LiDARSceneScanner enables it when the scan starts)");
+                    var chunk = meshManager.meshPrefab;
+                    if (chunk == null)
+                        problems.Add($"{name}: ARMeshManager has no mesh prefab");
+                    else
+                    {
+                        if (chunk.GetComponent<MeshCollider>() == null)
+                            problems.Add($"{name}: the LiDAR mesh prefab needs a MeshCollider (raycasts on the scan mesh)");
+                        if (chunk.gameObject.layer != SetupPaths.ScanMeshLayer)
+                            problems.Add($"{name}: the LiDAR mesh prefab must be on the {SetupPaths.ScanMeshLayerName} layer");
+                        foreach (var chunkRenderer in chunk.GetComponentsInChildren<Renderer>(true))
+                        {
+                            if (chunkRenderer.enabled)
+                                problems.Add($"{name}: the LiDAR mesh must be hidden by default ('{chunkRenderer.name}' renderer enabled)");
+                        }
+                    }
+                }
+
+                var arSurfaces = UnityEngine.Object.FindAnyObjectByType<ARPlaneSurfaceProvider>(FindObjectsInactive.Include);
+                if (arSurfaces != null && (new SerializedObject(arSurfaces).FindProperty("m_SceneMeshMask").intValue & (1 << SetupPaths.ScanMeshLayer)) == 0)
+                    problems.Add($"{name}: ARPlaneSurfaceProvider must raycast the {SetupPaths.ScanMeshLayerName} layer");
+                var furnitureMask = UnityEngine.Object.FindAnyObjectByType<InteractionController>(FindObjectsInactive.Include);
+                if (furnitureMask != null && (new SerializedObject(furnitureMask).FindProperty("m_FurnitureMask").intValue & (1 << SetupPaths.ScanMeshLayer)) != 0)
+                    problems.Add($"{name}: furniture picking must ignore the {SetupPaths.ScanMeshLayerName} layer");
+
+                var arHud = UnityEngine.Object.FindAnyObjectByType<ARInteriorHUD>(FindObjectsInactive.Include);
+                if (arHud != null)
+                {
+                    var serializedArHud = new SerializedObject(arHud);
+                    foreach (var field in new[] { "m_Scanner", "m_StartScreen", "m_StartScreenGroup", "m_StartScanButton",
+                                                  "m_StartCapabilityLabel", "m_ScanControlButton", "m_ScanPreviewButton" })
+                    {
+                        if (serializedArHud.FindProperty(field).objectReferenceValue == null)
+                            problems.Add($"{name}: ARInteriorHUD.{field} must be assigned in the AR scene");
+                    }
+                }
             }
             else
             {

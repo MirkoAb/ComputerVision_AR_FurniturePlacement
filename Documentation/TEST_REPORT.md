@@ -3,6 +3,18 @@
 Date: 2026-10-23 · Unity 6000.6.5f1 (batch mode, macOS arm64, Metal) · active build target Android.
 Statuses: **PASSED** = executed and passed, **FAILED** = executed and failed, **NOT RUN** = could not be executed.
 
+## 1.4.0 — LiDAR scan, hidden scan visuals, start screen, app icon
+
+| Check | Status | Notes |
+|---|---|---|
+| Unity compilation | NOT RUN | Claude's shell cannot run Unity; run `Builds/ci/run_full_ios.command` |
+| Setup wizard + `ProjectValidator` (new LiDAR/icon/iOS checks) | NOT RUN | same pipeline |
+| EditMode `ScanStateMachineTests` (11 new) | NOT RUN | |
+| PlayMode `ScanningTests` (3 new) + existing suites | NOT RUN | |
+| Xcode project build | NOT RUN | |
+| iPhone with LiDAR / without LiDAR | NOT RUN | `IPHONE_TEST_CHECKLIST.md` |
+| App icon artwork rendered at 1024…29 px | PASSED | preview `Documentation/Images/AppIcon_preview.png` (image check only, not on an iPhone home screen) |
+
 ## Summary
 
 | Check | Status | Evidence |
