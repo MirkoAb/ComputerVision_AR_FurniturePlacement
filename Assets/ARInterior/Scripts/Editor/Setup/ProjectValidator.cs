@@ -360,6 +360,9 @@ namespace ARInterior.EditorTools.Setup
                         referenced.Add(hudButton.Button);
                     if (iterator.objectReferenceValue is CatalogItemView card && card.Button != null)
                         referenced.Add(card.Button);
+                    // Plain Buttons the HUD references directly (e.g. the catalogue sheet's dimming backdrop).
+                    if (iterator.objectReferenceValue is Button directButton)
+                        referenced.Add(directButton);
                 }
 
                 foreach (var button in hud.GetComponentsInChildren<Button>(true))
