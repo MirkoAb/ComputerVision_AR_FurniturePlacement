@@ -391,15 +391,44 @@ namespace ARInterior.Tests
         [UnityTest]
         public IEnumerator RouterDrag_MovesSelectedItemThroughRealInputPath()
         {
-            var chair = PlaceAt("modern-chair", FloorUnderScreen(0.35f, 0.6f));
-            var startPosition = chair.transform.position;
+            // Show the Move options first and let the HUD lay out, so the gesture path is chosen on open floor:
+            // the test screen is small (e.g. 640x480 landscape) and the HUD covers much of it.
             m_Interaction.SetMode(InteractionMode.Move);
+            Canvas.ForceUpdateCanvases();
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+
+            var grabOffset = new Vector3(0.35f, 0f, 0f); // beside the chair, away from the gizmo handles
+            var slide = new Vector3(0.6f, 0f, 0f);
+            Vector3? floorPoint = null;
+            foreach (var v in new[] { 0.6f, 0.5f, 0.7f, 0.4f, 0.8f })
+            {
+                foreach (var u in new[] { 0.35f, 0.25f, 0.45f, 0.55f, 0.15f })
+                {
+                    var ray = m_Camera.ScreenPointToRay(new Vector2(Screen.width * u, Screen.height * v));
+                    if (!Physics.Raycast(ray, out var hit, 100f, LayerMask.GetMask("DemoSurface")))
+                        continue;
+                    var grab = hit.point + grabOffset;
+                    if (m_Router.IsOverUI(ScreenOf(hit.point)) || m_Router.IsOverUI(ScreenOf(grab)) ||
+                        m_Router.IsOverUI(ScreenOf(grab + slide)))
+                        continue;
+                    floorPoint = hit.point;
+                    break;
+                }
+
+                if (floorPoint.HasValue)
+                    break;
+            }
+
+            Assert.IsTrue(floorPoint.HasValue, $"No open floor for the gesture on a {Screen.width}x{Screen.height} screen");
+            var chair = PlaceAt("modern-chair", floorPoint.Value);
+            Assert.AreEqual(InteractionMode.Move, m_Interaction.Mode);
+            var startPosition = chair.transform.position;
             var source = new ScriptedPointerSource();
             m_Router.SetPointerSource(source);
-            // Grab the floor beside the chair (away from the gizmo handles) and slide 0.6 m along +X.
-            var grabPoint = startPosition + new Vector3(0.35f, 0f, 0f);
+            var grabPoint = startPosition + grabOffset;
             var from = ScreenOf(grabPoint);
-            var to = ScreenOf(grabPoint + new Vector3(0.6f, 0f, 0f));
+            var to = ScreenOf(grabPoint + slide);
             Assert.IsFalse(m_Router.IsOverUI(from), DescribeUiHits(from));
             source.Enqueue(new PointerSample(7, from, PointerPhase.Began));
             source.Enqueue(new PointerSample(7, Vector2.Lerp(from, to, 0.2f), PointerPhase.Moved));
