@@ -26,7 +26,7 @@ namespace ARInterior.Core
                     : $"Tap a highlighted surface to place the {armedItemName}";
 
             if (placedCount == 0)
-                return "Choose a piece of furniture from the catalogue below";
+                return "Tap + to open the furniture catalogue";
 
             if (!hasSelection)
                 return "Tap a piece of furniture to select it";

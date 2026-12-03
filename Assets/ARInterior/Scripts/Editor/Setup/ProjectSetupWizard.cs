@@ -150,11 +150,13 @@ namespace ARInterior.EditorTools.Setup
                     Font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(SetupPaths.TmpFont),
                     Rounded = sprites.Rounded,
                     Circle = sprites.Circle,
+                    Capsule = sprites.Capsule,
                     IconSelect = sprites.Icons[UIAssets.IconSelect],
                     IconMove = sprites.Icons[UIAssets.IconMove],
                     IconRotate = sprites.Icons[UIAssets.IconRotate],
                     IconScale = sprites.Icons[UIAssets.IconScale],
-                    IconDelete = sprites.Icons[UIAssets.IconDelete]
+                    IconDelete = sprites.Icons[UIAssets.IconDelete],
+                    IconPlus = sprites.Icons[UIAssets.IconPlus]
                 }
             };
 

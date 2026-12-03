@@ -15,11 +15,19 @@ namespace ARInterior.EditorTools.Setup
         public const string IconRotate = SetupPaths.UI + "/Icon_Rotate.png";
         public const string IconScale = SetupPaths.UI + "/Icon_Scale.png";
         public const string IconDelete = SetupPaths.UI + "/Icon_Delete.png";
+        public const string Capsule = SetupPaths.UI + "/UI_Capsule.png";
+        public const string IconPlus = SetupPaths.UI + "/Icon_Plus.png";
+
+        /// <summary>Corner radius (px) painted into <see cref="RoundedPanel"/>; UIBuilder scales it per element.</summary>
+        public const float RoundedRadius = 30f;
+        /// <summary>9-slice border (px) of <see cref="Capsule"/>: half its 96 px size, so it stretches into a pill.</summary>
+        public const float CapsuleBorder = 48f;
 
         public sealed class Sprites
         {
             public Sprite Rounded;
             public Sprite Circle;
+            public Sprite Capsule;
             public readonly Dictionary<string, Sprite> Icons = new Dictionary<string, Sprite>();
         }
 
@@ -28,18 +36,23 @@ namespace ARInterior.EditorTools.Setup
             var sprites = new Sprites();
 
             var panel = new IconPainter(96);
-            panel.RoundedRect(new Vector2(0f, 0f), new Vector2(96f, 96f), 30f);
+            panel.RoundedRect(new Vector2(0f, 0f), new Vector2(96f, 96f), RoundedRadius);
             sprites.Rounded = Save(RoundedPanel, panel, new Vector4(36f, 36f, 36f, 36f));
 
             var circle = new IconPainter(64);
             circle.Circle(new Vector2(32f, 32f), 30f);
             sprites.Circle = Save(Circle, circle, Vector4.zero);
 
+            var capsule = new IconPainter(96);
+            capsule.Circle(new Vector2(48f, 48f), 47f);
+            sprites.Capsule = Save(Capsule, capsule, new Vector4(CapsuleBorder, CapsuleBorder, CapsuleBorder, CapsuleBorder));
+
             sprites.Icons[IconSelect] = Save(IconSelect, PaintSelect(), Vector4.zero);
             sprites.Icons[IconMove] = Save(IconMove, PaintMove(), Vector4.zero);
             sprites.Icons[IconRotate] = Save(IconRotate, PaintRotate(), Vector4.zero);
             sprites.Icons[IconScale] = Save(IconScale, PaintScale(), Vector4.zero);
             sprites.Icons[IconDelete] = Save(IconDelete, PaintDelete(), Vector4.zero);
+            sprites.Icons[IconPlus] = Save(IconPlus, PaintPlus(), Vector4.zero);
             return sprites;
         }
 
@@ -98,6 +111,14 @@ namespace ARInterior.EditorTools.Setup
             p.Line(new Vector2(16f, 112f), new Vector2(58f, 112f), 8f);
             p.Line(new Vector2(112f, 16f), new Vector2(112f, 58f), 8f);
             p.Line(new Vector2(112f, 16f), new Vector2(70f, 16f), 8f);
+            return p;
+        }
+
+        static IconPainter PaintPlus()
+        {
+            var p = new IconPainter(128);
+            p.Line(new Vector2(64f, 18f), new Vector2(64f, 110f), 14f);
+            p.Line(new Vector2(18f, 64f), new Vector2(110f, 64f), 14f);
             return p;
         }
 

@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace ARInterior.UI
 {
-    /// <summary>One card in the furniture catalogue bar.</summary>
+    /// <summary>One row in the "Add Furniture" catalogue sheet.</summary>
     public sealed class CatalogItemView : MonoBehaviour
     {
         [SerializeField] FurnitureDefinition m_Definition;
@@ -21,6 +21,15 @@ namespace ARInterior.UI
 
         public FurnitureDefinition Definition => m_Definition;
         public Button Button => m_Button;
+
+        /// <summary>Overrides the idle/armed colours (call before <see cref="Configure"/>).</summary>
+        public void SetColors(Color idleColor, Color armedColor, Color idleTextColor, Color armedTextColor)
+        {
+            m_IdleColor = idleColor;
+            m_ArmedColor = armedColor;
+            m_IdleTextColor = idleTextColor;
+            m_ArmedTextColor = armedTextColor;
+        }
 
         public void Configure(FurnitureDefinition definition, Button button, Image background, Image thumbnail,
             TMP_Text nameLabel, TMP_Text dimensionsLabel)

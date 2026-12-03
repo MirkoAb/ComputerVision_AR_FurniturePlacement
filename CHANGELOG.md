@@ -2,6 +2,18 @@
 
 ## 1.3.0 — unreleased (iPhone becomes the primary platform)
 
+### Changed — iOS-style HUD (Apple Human Interface Guidelines)
+- The HUD was redesigned to follow Apple's HIG instead of the previous dark Android-style panels: light glass-style
+  capsules over the camera, system blue tint, a status capsule with the "AR Interior Design" title, an object-name
+  pill (like AR Quick Look), an edit-menu style tool bar (Move · Rotate · Scale), Select and Delete capsules and a
+  large white **+** button (like the Measure app).
+- The furniture catalogue moved from the always-visible bottom bar into an **"Add Furniture" sheet** (grabber,
+  "Done", inset-grouped list with thumbnail, name, dimensions and a blue add glyph). Tapping a model arms it and
+  closes the sheet. New HUD references: `m_CatalogSheet`, `m_OpenCatalogButton`, `m_CloseCatalogButton`.
+- Tool options are iOS segmented controls (grey track, white selected segment).
+- New generated sprites: `UI_Capsule.png` (9-slice pill) and `Icon_Plus.png`. Guidance now says
+  "Tap + to open the furniture catalogue". Re-run *AR Interior → 2. Run Full Setup* to rebuild both scenes.
+
 ### Added
 - **iOS / ARKit** (primary platform; Android/ARCore kept): Apple ARKit XR Plugin **6.6.2** (matches AR Foundation 6.6.2;
   needs **Xcode 26+**), ARKit loader for iOS in XR Plug-in Management, iOS player settings (same bundle id, iOS 16.0+,

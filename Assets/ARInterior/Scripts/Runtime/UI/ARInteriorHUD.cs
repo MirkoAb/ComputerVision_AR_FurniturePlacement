@@ -59,6 +59,10 @@ namespace ARInterior.UI
 
         [Header("Catalogue")]
         [SerializeField] CatalogItemView[] m_CatalogItems = new CatalogItemView[0];
+        [Tooltip("The \"Add Furniture\" sheet (hidden until the + button is tapped).")]
+        [SerializeField] GameObject m_CatalogSheet;
+        [SerializeField] HudButton m_OpenCatalogButton;
+        [SerializeField] HudButton m_CloseCatalogButton;
 
         [Header("Scene switching")]
         [SerializeField] HudButton m_SwitchSceneButton;
@@ -75,6 +79,7 @@ namespace ARInterior.UI
         float m_NextDiagnosticsRefresh;
 
         public bool DiagnosticsVisible => m_DiagnosticsPanel != null && m_DiagnosticsPanel.activeSelf;
+        public bool CatalogVisible => m_CatalogSheet != null && m_CatalogSheet.activeSelf;
         bool m_IsLoadingScene;
 
         /// <summary>Every button that received a runtime listener from this HUD.</summary>
@@ -179,6 +184,10 @@ namespace ARInterior.UI
 
             Bind(m_SnapButton, () => m_Interaction.SetSnapRotation(!m_Interaction.SnapRotation));
             Bind(m_ResetScaleButton, m_Interaction.ResetSelectedScale);
+            Bind(m_OpenCatalogButton, OpenCatalog);
+            Bind(m_CloseCatalogButton, CloseCatalog);
+            if (m_CatalogSheet != null)
+                m_CatalogSheet.SetActive(false);
             Bind(m_SwitchSceneButton, SwitchScene);
             Bind(m_DiagnosticsButton, ToggleDiagnostics);
             Bind(m_DepthSmoothingButton, ToggleDepthSmoothing);
@@ -216,6 +225,25 @@ namespace ARInterior.UI
             m_Placement.Arm(definition);
             if (m_Placement.IsArmed && m_Selection.HasSelection)
                 m_Selection.Deselect();
+            // Picking a model dismisses the sheet so the next tap reaches the floor.
+            if (m_Placement.IsArmed)
+                CloseCatalog();
+        }
+
+        /// <summary>Shows the "Add Furniture" sheet.</summary>
+        public void OpenCatalog()
+        {
+            if (m_CatalogSheet == null)
+                return;
+            m_CatalogSheet.SetActive(true);
+            RefreshCatalog();
+        }
+
+        /// <summary>Hides the "Add Furniture" sheet.</summary>
+        public void CloseCatalog()
+        {
+            if (m_CatalogSheet != null)
+                m_CatalogSheet.SetActive(false);
         }
 
         /// <summary>Shows or hides the diagnostics panel (session, tracking, planes, anchors, depth, occlusion).</summary>
@@ -388,8 +416,8 @@ namespace ARInterior.UI
             var scaleText = selected != null ? $"{selected.UniformScale * 100f:0}%" : "—";
             if (m_SelectionLabel != null)
                 m_SelectionLabel.text = selected != null
-                    ? $"Selected: {selected.DisplayName} · {scaleText}"
-                    : "Nothing selected";
+                    ? $"{selected.DisplayName} · {scaleText}"
+                    : "Nothing Selected";
             if (m_ScaleLabel != null)
                 m_ScaleLabel.text = $"Size {scaleText}";
         }
