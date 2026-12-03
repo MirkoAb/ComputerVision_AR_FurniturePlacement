@@ -329,6 +329,38 @@ namespace ARInterior.AR
             return inputs;
         }
 
+        public override void AppendSummary(DiagnosticsSummary summary)
+        {
+            var state = ARSession.state;
+            var reason = ARSession.notTrackingReason;
+            summary.Add(DiagnosticsSummary.Tracking, "Session", state.ToString(),
+                state == ARSessionState.SessionTracking ? DiagnosticLevel.Good
+                : state == ARSessionState.Unsupported ? DiagnosticLevel.Error
+                : DiagnosticLevel.Warning);
+            var tracking = state != ARSessionState.SessionTracking ? "Not tracking"
+                : reason == NotTrackingReason.None ? "Normal"
+                : $"Limited ({reason})";
+            summary.Add(DiagnosticsSummary.Tracking, "Tracking", tracking,
+                tracking == "Normal" ? DiagnosticLevel.Good : DiagnosticLevel.Warning);
+
+            var depth = m_LastDepth;
+            summary.Add(DiagnosticsSummary.Occlusion, "Occlusion", DescribeDepth(depth),
+                depth == DepthState.Active ? DiagnosticLevel.Good
+                : depth == DepthState.Unsupported || depth == DepthState.Off ? DiagnosticLevel.Neutral
+                : DiagnosticLevel.Warning);
+            if (m_OcclusionManager != null)
+            {
+                summary.Add(DiagnosticsSummary.Occlusion, "Source",
+                    m_OcclusionManager.requestedOcclusionPreferenceMode == OcclusionPreferenceMode.PreferHumanOcclusion
+                        ? "People segmentation"
+                        : "Environment depth");
+                summary.Add(DiagnosticsSummary.Occlusion, "Smoothing",
+                    m_OcclusionManager.environmentDepthTemporalSmoothingRequested ? "On" : "Off");
+            }
+
+            summary.Add(DiagnosticsSummary.Occlusion, "Margin", m_UseOcclusionMargin ? "On" : "Off");
+        }
+
         public override void AppendDiagnostics(StringBuilder builder)
         {
             builder.Append("Session: ").Append(ARSession.state.ToString()).Append('\n');

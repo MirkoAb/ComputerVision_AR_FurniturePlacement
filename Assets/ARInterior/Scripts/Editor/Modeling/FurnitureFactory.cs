@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ARInterior.Furniture;
 using UnityEngine;
 
 namespace ARInterior.EditorTools.Modeling
@@ -25,7 +26,7 @@ namespace ARInterior.EditorTools.Modeling
         public string DisplayName;
         public string Description;
         public Vector3 Dimensions;
-        public float MinScale = 0.5f;
+        public float MinScale = FurnitureScaleLimits.Min;
         public float MaxScale = 2f;
         public readonly List<FurniturePart> Parts = new List<FurniturePart>();
 
@@ -140,7 +141,7 @@ namespace ARInterior.EditorTools.Modeling
                 DisplayName = "Dining Table",
                 Description = "Six-seat walnut table on a black steel frame.",
                 Dimensions = new Vector3(1.60f, 0.75f, 0.90f),
-                MinScale = 0.5f,
+                MinScale = FurnitureScaleLimits.Min,
                 MaxScale = 1.6f
             };
 
@@ -178,7 +179,7 @@ namespace ARInterior.EditorTools.Modeling
                 DisplayName = "Sofa",
                 Description = "Three-seat sofa with removable cushions.",
                 Dimensions = new Vector3(2.00f, 0.85f, 0.90f),
-                MinScale = 0.5f,
+                MinScale = FurnitureScaleLimits.Min,
                 MaxScale = 1.5f
             };
 
@@ -221,7 +222,7 @@ namespace ARInterior.EditorTools.Modeling
                 DisplayName = "Floor Lamp",
                 Description = "Brass floor lamp with a linen drum shade.",
                 Dimensions = new Vector3(0.44f, 1.65f, 0.44f),
-                MinScale = 0.6f,
+                MinScale = FurnitureScaleLimits.Min,
                 MaxScale = 1.5f
             };
 
@@ -260,7 +261,7 @@ namespace ARInterior.EditorTools.Modeling
                 DisplayName = "Bookshelf",
                 Description = "Oak bookcase with four shelves and books.",
                 Dimensions = new Vector3(0.80f, 1.80f, 0.30f),
-                MinScale = 0.5f,
+                MinScale = FurnitureScaleLimits.Min,
                 MaxScale = 1.3f
             };
 
@@ -323,7 +324,7 @@ namespace ARInterior.EditorTools.Modeling
                 DisplayName = "Armchair",
                 Description = "Deep lounge armchair in grey fabric on walnut legs.",
                 Dimensions = new Vector3(0.80f, 0.85f, 0.82f),
-                MinScale = 0.6f,
+                MinScale = FurnitureScaleLimits.Min,
                 MaxScale = 1.5f
             };
 
@@ -364,7 +365,7 @@ namespace ARInterior.EditorTools.Modeling
                 DisplayName = "Coffee Table",
                 Description = "Low oak coffee table with a lower shelf.",
                 Dimensions = new Vector3(1.10f, 0.42f, 0.60f),
-                MinScale = 0.5f,
+                MinScale = FurnitureScaleLimits.Min,
                 MaxScale = 1.6f
             };
 
@@ -398,7 +399,7 @@ namespace ARInterior.EditorTools.Modeling
                 DisplayName = "Double Bed",
                 Description = "160 × 200 cm bed with an upholstered headboard.",
                 Dimensions = new Vector3(1.65f, 1.00f, 2.10f),
-                MinScale = 0.5f,
+                MinScale = FurnitureScaleLimits.Min,
                 MaxScale = 1.3f
             };
 
@@ -437,7 +438,7 @@ namespace ARInterior.EditorTools.Modeling
                 DisplayName = "Wardrobe",
                 Description = "Two-door oak wardrobe with brass handles.",
                 Dimensions = new Vector3(1.00f, 2.00f, 0.60f),
-                MinScale = 0.5f,
+                MinScale = FurnitureScaleLimits.Min,
                 MaxScale = 1.2f
             };
 
@@ -472,7 +473,7 @@ namespace ARInterior.EditorTools.Modeling
                 DisplayName = "Potted Plant",
                 Description = "Ficus in a terracotta pot.",
                 Dimensions = new Vector3(0.50f, 1.20f, 0.50f),
-                MinScale = 0.5f,
+                MinScale = FurnitureScaleLimits.Min,
                 MaxScale = 1.6f
             };
 

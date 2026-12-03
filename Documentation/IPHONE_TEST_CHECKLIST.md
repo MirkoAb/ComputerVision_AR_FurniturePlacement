@@ -1,4 +1,4 @@
-# iPhone Test Checklist — v1.5.0 (continuous LiDAR scan, Measure-style HUD)
+# iPhone Test Checklist — v1.5.1 (continuous LiDAR scan, Measure-style HUD)
 
 Nothing here has been run by Claude. Record **PASSED / FAILED / NOT RUN** and what you saw in `TEST_REPORT.md`.
 Test on an iPhone **with** LiDAR (Pro / Pro Max, 12 Pro or newer) and, if possible, one **without**.
@@ -30,3 +30,13 @@ Editor Play mode is not evidence for LiDAR.
 | 14 | Notch / Dynamic Island / small iPhone | Top row below the island; bottom bar above the home indicator; reachable one-handed | same |
 | 15 | Scan for 10 min | FPS ~60 in ⓘ; phone warm, no thermal warning | — |
 | 16 | Dim the lights | Tracking may degrade, recovers when lit; no crash | same |
+| 17 | Look at the top | Status capsule, name pill and hint are centred on the screen, text centred inside | same |
+| 18 | Tap the shutter (right of +) | Short flash; first time: iOS asks to add photos; message "Photo saved to Photos"; the photo in Photos shows the room and the furniture, **no** buttons/circle/outline | same |
+| 19 | Deny photo access, tap shutter | Message asks to allow access in Settings; no crash | same |
+| 20 | + → Add Furniture | Dark compact sheet; rows with thumbnail, name, size, small +; Done top right | same |
+| 21 | Swipe down a little on the handle, release | Sheet springs back | same |
+| 22 | Swipe down far / flick on the handle | Sheet slides down and closes; scrolling the list does not close it | same |
+| 23 | Pick a model while the circle is on the floor | Model appears at the circle, selected | same |
+| 24 | Select → Scale → drag down fully | Name pill shows 30 %; the model can still be selected and moved | same |
+| 25 | Tap Scale again | Returns to plain selection (drag no longer scales) | same |
+| 26 | ⓘ | Opaque panel: AR Tracking / LiDAR / Mesh / Occlusion / Scene; Details shows the full log; Done closes; chunks keep growing | no Mesh toggle data (message explains) |

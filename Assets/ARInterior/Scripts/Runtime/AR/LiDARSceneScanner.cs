@@ -321,6 +321,31 @@ namespace ARInterior.AR
             return (int)(indices / 3);
         }
 
+        public override void AppendSummary(DiagnosticsSummary summary)
+        {
+            var capability = m_Capability == ScanCapability.LiDAR ? "Available"
+                : m_Capability == ScanCapability.Checking ? "Checking…"
+                : m_Capability == ScanCapability.PlanesOnly ? "Not available (planes only)"
+                : "AR unsupported";
+            summary.Add(DiagnosticsSummary.LiDAR, "LiDAR", capability,
+                m_Capability == ScanCapability.LiDAR ? DiagnosticLevel.Good
+                : m_Capability == ScanCapability.Checking ? DiagnosticLevel.Warning
+                : DiagnosticLevel.Neutral);
+            summary.Add(DiagnosticsSummary.LiDAR, "Reconstruction", IsMeshing ? "Running" : "Off",
+                IsMeshing ? DiagnosticLevel.Good : DiagnosticLevel.Neutral);
+            var age = m_LastGeometryChange >= 0f ? Time.unscaledTime - m_LastGeometryChange : -1f;
+            var geometry = !HasReceivedGeometry ? "No mesh yet"
+                : age < 2f ? "Receiving"
+                : $"Idle · last update {age:0} s ago";
+            summary.Add(DiagnosticsSummary.LiDAR, "Geometry", geometry,
+                !HasReceivedGeometry ? DiagnosticLevel.Neutral : age < 2f ? DiagnosticLevel.Good : DiagnosticLevel.Neutral);
+
+            summary.Add(DiagnosticsSummary.Mesh, "Chunks", MeshCount.ToString());
+            summary.Add(DiagnosticsSummary.Mesh, "Triangles", $"{CountTriangles() / 1000f:0.0}k");
+            summary.Add(DiagnosticsSummary.Mesh, "Updates",
+                $"{m_ChangesPerSecond:0.0}/s · +{m_MeshesAdded} ~{m_MeshesUpdated} −{m_MeshesRemoved}");
+        }
+
         public override void AppendDiagnostics(StringBuilder builder)
         {
             builder.Append("Scan: ").Append(Phase.ToString()).Append(" · ").Append(m_Capability.ToString())

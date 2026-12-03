@@ -1,6 +1,35 @@
 # Changelog
 
-## 1.5.0 — unreleased (continuous scanning, Measure-style HUD)
+## 1.5.1 — unreleased (Measure-style polish after the first iPhone test)
+
+### Audit (from the iPhone screenshots)
+- The arrow button (`Select Tool`) only called `SetMode(Select)`. Tapping furniture selects it in every mode, so the
+  button had no useful effect (none at all without a selection) → replaced by a photo shutter. Leaving
+  Move/Rotate/Scale now works by tapping the active tool again.
+- The grid button and + both opened the catalogue → grid button removed.
+- The status capsule had left-aligned text in a fixed-width pill; the guidance banner had a fixed width.
+- Diagnostics was one long log drawn straight over the camera.
+- Minimum scale was 50 % (60 % for two models), set per model in `FurnitureFactory`.
+
+### Changed
+- Top: status capsule, selection pill and guidance banner are centre-anchored and sized to their text
+  (`TextPillFitter`), text centred → symmetric on every iPhone inside the safe area.
+- Bottom: + (catalogue) centred, Measure-style shutter on the right. Picking a model places it at the centre circle
+  when a surface is there (else it stays armed and the next tap places it).
+- Add Furniture sheet: dark, compact (56 pt rows, 40 pt thumbnails, small + glyph, thin separators, accent Done),
+  slide-up on open; **swipe down on the drag handle** closes it (`SheetDismissGesture`: ≥ 25 % of the sheet height or a
+  fast flick; short swipes spring back; the handle is outside the list's ScrollRect).
+- Diagnostics: opaque panel with Done, grouped overview (AR Tracking · LiDAR · Mesh · Occlusion · Scene, coloured
+  statuses, `DiagnosticsSummary`), toggles Mesh / Smoothing / Margin / Source, full technical log behind **Details**.
+- Minimum furniture scale 30 % for all models (`FurnitureScaleLimits.Min`); maximums unchanged; validator enforces it.
+
+### Added
+- `ARPhotoCapture` + `Plugins/iOS/ARInteriorPhotos.mm` + `IOSPhotoLibraryPostprocessor`: the shutter saves the final AR
+  frame (camera image + furniture, HUD/circle/outline/gizmo hidden for that frame) to Photos (add-only permission,
+  `NSPhotoLibraryAddUsageDescription`, Photos.framework). Editor/other platforms: `persistentDataPath/Photos`.
+- Tests: `HudFeatureTests` (5, PlayMode), `DiagnosticsSummaryTests` (2), 30 % scale asset test; updated demo tests.
+
+## 1.5.0 — 2026-12-04 (continuous scanning, Measure-style HUD)
 
 ### Changed — scanning is continuous
 - No Start / Finish / Resume. `ScanStateMachine` now only names the situation: Initializing → Scanning, with

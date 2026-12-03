@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ARInterior.Capture;
 using ARInterior.Core;
 using ARInterior.Furniture;
 using ARInterior.Interaction;
@@ -36,10 +37,14 @@ namespace ARInterior.UI
         [SerializeField] HudButton m_OcclusionMarginButton;
         [SerializeField] HudButton m_OcclusionSourceButton;
         [SerializeField, Range(0.1f, 2f)] float m_DiagnosticsRefreshInterval = 0.25f;
+        [Tooltip("Grouped overview (AR Tracking · LiDAR · Mesh · Occlusion · Scene); the full log is in the details.")]
+        [SerializeField] TMP_Text m_DiagnosticsSummaryLabel;
+        [SerializeField] GameObject m_DiagnosticsDetails;
+        [SerializeField] HudButton m_DiagnosticsDetailsButton;
+        [SerializeField] HudButton m_DiagnosticsDoneButton;
         [SerializeField] TMP_Text m_GuidanceLabel;
 
-        [Header("Tools")]
-        [SerializeField] HudButton m_SelectTool;
+        [Header("Tools (tap the active tool again to return to plain selection)")]
         [SerializeField] HudButton m_MoveTool;
         [SerializeField] HudButton m_RotateTool;
         [SerializeField] HudButton m_ScaleTool;
@@ -71,10 +76,13 @@ namespace ARInterior.UI
         [SerializeField] string m_AlternateSceneName = string.Empty;
 
         [Header("Measure-style bottom bar")]
-        [Tooltip("Centre + button: places the armed item at the centre circle, otherwise opens the catalogue.")]
-        [SerializeField] HudButton m_AddButton;
         [Tooltip("Contextual edit bar (Move · Rotate · Scale · Delete), shown only while something is selected.")]
         [SerializeField] GameObject m_EditBar;
+        [Tooltip("Shutter: saves the AR frame (camera + furniture, without HUD) as a photo.")]
+        [SerializeField] HudButton m_ShutterButton;
+        [SerializeField] ARPhotoCapture m_PhotoCapture;
+        [Tooltip("Swipe down on the catalogue's drag handle to close it.")]
+        [SerializeField] SheetDismissGesture m_SheetGesture;
 
         [Header("Scan (AR scene only; empty in the demo scene)")]
         [SerializeField] SceneScanProvider m_Scanner;
@@ -88,6 +96,7 @@ namespace ARInterior.UI
         bool m_IsValid;
         bool m_GuidanceShowsMessage;
         readonly System.Text.StringBuilder m_DiagnosticsText = new System.Text.StringBuilder(512);
+        readonly DiagnosticsSummary m_Summary = new DiagnosticsSummary();
         float m_NextDiagnosticsRefresh;
 
         public bool DiagnosticsVisible => m_DiagnosticsPanel != null && m_DiagnosticsPanel.activeSelf;
@@ -139,6 +148,10 @@ namespace ARInterior.UI
             m_Transformer.TransformChanged += OnTransformChanged;
             if (m_Scanner != null)
                 m_Scanner.ScanStateChanged += RefreshStatus;
+            if (m_PhotoCapture != null)
+                m_PhotoCapture.Completed += OnPhotoCompleted;
+            if (m_SheetGesture != null)
+                m_SheetGesture.Dismissed += CloseCatalog;
             RefreshAll();
         }
 
@@ -157,6 +170,10 @@ namespace ARInterior.UI
             m_Transformer.TransformChanged -= OnTransformChanged;
             if (m_Scanner != null)
                 m_Scanner.ScanStateChanged -= RefreshStatus;
+            if (m_PhotoCapture != null)
+                m_PhotoCapture.Completed -= OnPhotoCompleted;
+            if (m_SheetGesture != null)
+                m_SheetGesture.Dismissed -= CloseCatalog;
         }
 
         void OnDestroy()
@@ -183,10 +200,14 @@ namespace ARInterior.UI
 
         void BindButtons()
         {
-            Bind(m_SelectTool, () => m_Interaction.SetMode(InteractionMode.Select));
-            Bind(m_MoveTool, () => m_Interaction.SetMode(InteractionMode.Move));
-            Bind(m_RotateTool, () => m_Interaction.SetMode(InteractionMode.Rotate));
-            Bind(m_ScaleTool, () => m_Interaction.SetMode(InteractionMode.Scale));
+            Bind(m_MoveTool, () => ToggleTool(InteractionMode.Move));
+            Bind(m_RotateTool, () => ToggleTool(InteractionMode.Rotate));
+            Bind(m_ScaleTool, () => ToggleTool(InteractionMode.Scale));
+            Bind(m_ShutterButton, TakePhoto);
+            Bind(m_DiagnosticsDetailsButton, ToggleDiagnosticsDetails);
+            Bind(m_DiagnosticsDoneButton, ToggleDiagnostics);
+            if (m_DiagnosticsDetails != null)
+                m_DiagnosticsDetails.SetActive(false);
             Bind(m_DeleteTool, m_Interaction.DeleteSelected);
 
             for (var i = 0; i < m_MoveConstraintButtons.Length; i++)
@@ -204,7 +225,7 @@ namespace ARInterior.UI
             Bind(m_SnapButton, () => m_Interaction.SetSnapRotation(!m_Interaction.SnapRotation));
             Bind(m_ResetScaleButton, m_Interaction.ResetSelectedScale);
             Bind(m_OpenCatalogButton, OpenCatalog);
-            Bind(m_AddButton, AddOrPlace);
+
             Bind(m_CloseCatalogButton, CloseCatalog);
             if (m_CatalogBackdropButton != null)
             {
@@ -256,9 +277,14 @@ namespace ARInterior.UI
             m_Placement.Arm(definition);
             if (m_Placement.IsArmed && m_Selection.HasSelection)
                 m_Selection.Deselect();
-            // Picking a model dismisses the sheet so the next tap reaches the floor.
-            if (m_Placement.IsArmed)
-                CloseCatalog();
+            if (!m_Placement.IsArmed)
+                return;
+            // Picking a model dismisses the sheet; like Measure's add button, the model appears at the centre circle
+            // when a surface is there. Otherwise it stays armed and the next tap on a surface places it.
+            CloseCatalog();
+            if (m_Status.Current.AllowsInteraction &&
+                m_Placement.TryPlace(PlacementReticle.ScreenCentre, out var placed) && placed != null)
+                m_Selection.Select(placed);
         }
 
         /// <summary>Shows the "Add Furniture" sheet.</summary>
@@ -293,18 +319,49 @@ namespace ARInterior.UI
         // ------------------------------------------------------------------ scan
 
         /// <summary>
-        /// Centre + button (like Measure's add button): with an armed item it places it under the centre circle,
-        /// otherwise it opens the catalogue. Scanning is not affected either way.
+        /// Move / Rotate / Scale: selects the tool; tapping the active tool again returns to plain selection mode
+        /// (drags no longer change the object). Replaces the former separate Select (arrow) button.
         /// </summary>
-        public void AddOrPlace()
+        public void ToggleTool(InteractionMode mode)
         {
             if (!m_IsValid)
                 return;
-            if (m_Placement.IsArmed)
-                m_Interaction.OnTap(PlacementReticle.ScreenCentre);
-            else
-                OpenCatalog();
+            m_Interaction.SetMode(m_Interaction.Mode == mode ? InteractionMode.Select : mode);
         }
+
+        /// <summary>Shutter: photo of the AR scene (camera + furniture). Scanning continues meanwhile.</summary>
+        public void TakePhoto()
+        {
+            if (!m_IsValid)
+                return;
+            if (m_PhotoCapture == null)
+            {
+                m_Interaction.ShowMessage("Photo capture is not available in this scene");
+                return;
+            }
+
+            m_PhotoCapture.Capture();
+        }
+
+        void OnPhotoCompleted(bool success, string message) => m_Interaction.ShowMessage(message);
+
+        /// <summary>Shows or hides the full technical log below the overview.</summary>
+        public void ToggleDiagnosticsDetails()
+        {
+            if (m_DiagnosticsDetails == null)
+                return;
+            var visible = !m_DiagnosticsDetails.activeSelf;
+            m_DiagnosticsDetails.SetActive(visible);
+            if (m_DiagnosticsDetailsButton != null)
+            {
+                m_DiagnosticsDetailsButton.SetLabel(visible ? "Hide Details" : "Details");
+                m_DiagnosticsDetailsButton.SetActive(visible);
+            }
+
+            RefreshDiagnostics();
+        }
+
+        public bool DiagnosticsDetailsVisible => m_DiagnosticsDetails != null && m_DiagnosticsDetails.activeSelf;
 
         /// <summary>Developer check that LiDAR geometry exists: shows the normally hidden scan mesh.</summary>
         public void ToggleScanPreview()
@@ -395,6 +452,24 @@ namespace ARInterior.UI
             m_NextDiagnosticsRefresh = Time.unscaledTime + m_DiagnosticsRefreshInterval;
             if (m_DiagnosticsLabel == null || !m_IsValid)
                 return;
+
+            m_Summary.Clear();
+            m_Status.AppendSummary(m_Summary);
+            if (m_Scanner != null)
+                m_Scanner.AppendSummary(m_Summary);
+            if (m_Interaction.Surfaces != null)
+                m_Interaction.Surfaces.AppendSummary(m_Summary);
+            m_Summary.Add(DiagnosticsSummary.Scene, "Placed items", m_Placement.PlacedCount.ToString());
+            var fps = Mathf.RoundToInt(1f / Mathf.Max(Time.smoothDeltaTime, 1e-4f));
+            m_Summary.Add(DiagnosticsSummary.Scene, "Frame rate", $"{fps} FPS",
+                fps >= 50 ? DiagnosticLevel.Good : fps >= 30 ? DiagnosticLevel.Warning : DiagnosticLevel.Error);
+            if (m_DiagnosticsSummaryLabel != null)
+            {
+                m_DiagnosticsText.Clear();
+                m_Summary.AppendRichText(m_DiagnosticsText);
+                m_DiagnosticsSummaryLabel.SetText(m_DiagnosticsText);
+            }
+
             m_DiagnosticsText.Clear();
             m_Status.AppendDiagnostics(m_DiagnosticsText);
             if (m_Scanner != null)
@@ -511,7 +586,7 @@ namespace ARInterior.UI
         void RefreshTools()
         {
             var mode = m_Interaction.Mode;
-            m_SelectTool?.SetActive(mode == InteractionMode.Select);
+
             m_MoveTool?.SetActive(mode == InteractionMode.Move);
             m_RotateTool?.SetActive(mode == InteractionMode.Rotate);
             m_ScaleTool?.SetActive(mode == InteractionMode.Scale);
@@ -546,8 +621,7 @@ namespace ARInterior.UI
         void RefreshCatalog()
         {
             var armed = m_Placement.ArmedItem;
-            // + turns into the accent "place here" state while an item is armed.
-            m_AddButton?.SetActive(armed != null);
+
             foreach (var item in m_CatalogItems)
             {
                 if (item != null)

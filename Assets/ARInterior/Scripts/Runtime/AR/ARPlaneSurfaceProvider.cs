@@ -273,6 +273,27 @@ namespace ARInterior.AR
             m_InFlight.Remove(item);
         }
 
+        public override void AppendSummary(DiagnosticsSummary summary)
+        {
+            int horizontal = 0, vertical = 0;
+            if (m_PlaneManager != null)
+            {
+                foreach (var plane in m_PlaneManager.trackables)
+                {
+                    if (plane.alignment == PlaneAlignment.HorizontalUp)
+                        horizontal++;
+                    else if (plane.alignment == PlaneAlignment.Vertical)
+                        vertical++;
+                }
+            }
+
+            summary.Add(DiagnosticsSummary.Tracking, "Planes", $"{horizontal} floor/table · {vertical} wall",
+                horizontal > 0 ? DiagnosticLevel.Good : DiagnosticLevel.Warning);
+            summary.Add(DiagnosticsSummary.Tracking, "Anchors",
+                m_Pending.Count > 0 ? $"{m_Anchors.Count} · {m_Pending.Count} pending" : m_Anchors.Count.ToString(),
+                m_GaveUpCount > 0 ? DiagnosticLevel.Warning : DiagnosticLevel.Neutral);
+        }
+
         public override void AppendDiagnostics(StringBuilder builder)
         {
             int tracking = 0, limited = 0, none = 0;

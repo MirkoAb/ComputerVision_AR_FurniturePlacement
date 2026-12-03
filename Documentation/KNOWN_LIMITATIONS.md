@@ -106,3 +106,11 @@ None known at delivery time. Defects found and fixed during development are list
   no export or persistence). Mesh classification is not enabled.
 - In AR the demo switch appears only when AR is unsupported; on a working device the demo room is not offered.
 - The centre circle is drawn on top of everything (ZTest Always), also over furniture it points at.
+
+## 1.5.1 notes — NOT RUN on a device
+
+- Photo saving to Photos is implemented natively but untested on an iPhone; the first save shows the iOS permission
+  prompt. In Editor batch mode the end-of-frame capture may not be delivered (the test then reports Ignored).
+- The photo is the rendered screen (camera + furniture + depth occlusion) at screen resolution, not a full-resolution
+  camera still.
+- The sheet closes by swipe only from the drag handle; the list itself scrolls normally.

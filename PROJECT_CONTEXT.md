@@ -29,8 +29,9 @@ the scene's disabled `ARMeshManager` (child of XR Origin, ARKit Scene Reconstruc
 subsystem exists and keeps it running; no start/finish UI. Chunks: MeshCollider on layer `ScanMesh` (11), MeshRenderer
 disabled (diagnostics preview only). Planes: horizontal + vertical, prefab = `ARPlane` only (nothing drawn); readiness and
 placement use horizontal-up planes, raycast fallback to the LiDAR mesh. LiDAR detected at runtime, fallback = planes.
-HUD (Measure-style): top 36 pt row, permanent centre circle (`PlacementReticle`), bottom catalogue · + · select,
-contextual edit bar. + places the armed item at the circle.
+HUD (Measure-style): top 36 pt row with text-sized centred pills, permanent centre circle (`PlacementReticle`), bottom
++ (catalogue; picked model appears at the circle) and shutter (`ARPhotoCapture`), contextual edit bar (tap active tool
+again = plain select). Min furniture scale `FurnitureScaleLimits.Min` = 30 %.
 
 Abstractions with two implementations each:
 - `SurfaceProvider` → `ARPlaneSurfaceProvider` (AR raycast + anchors) | `PhysicsSurfaceProvider` (Demo).
@@ -60,7 +61,9 @@ mobile HUD with catalogue and status; diagnostics panel (v1.2); safe area; real-
 
 ## 6. Current State
 - 1.4.0 (build 5) 2026-12-03: iOS pipeline PASSED (compile, validator, EditMode, PlayMode, Xcode project); not device-tested.
-- **1.5.0 (build 6) 2026-12-04: continuous scan + Measure-style HUD — code written, pipeline NOT RUN, device NOT RUN.**
+- 1.5.0 (build 6) 2026-12-04: continuous scan + Measure-style HUD; ran on the user's iPhone (screenshots).
+- **1.5.1 (build 7) 2026-12-04: shutter photo → Photos (native plugin), + only (grid/arrow removed), dark catalogue with
+  swipe-to-close, grouped diagnostics panel, centred pills, min scale 30 % — pipeline NOT RUN, device NOT RUN.**
 Version 1.0.0 (2026-10-23) delivered; 1.1.0 built 2026-11-23 (pipeline PASSED, not device-tested; APK backed up in
 `Builds/Archive/v1.1.0/`). **1.2.0 (code 3) built 2026-11-25: pipeline PASSED** (EditMode 103/103, PlayMode 25 + 2 skipped,
 APK `Builds/Android/ARInteriorDesign.apk`); device tests pending — `Documentation/DEVICE_TEST_CHECKLIST.md` (Galaxy S25 Ultra).

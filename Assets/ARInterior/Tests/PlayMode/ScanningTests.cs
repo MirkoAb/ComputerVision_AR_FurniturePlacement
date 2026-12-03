@@ -96,7 +96,7 @@ namespace ARInterior.Tests
         }
 
         [UnityTest]
-        public IEnumerator DemoScene_CentreCircleIsPermanent_AndPlusPlacesAtIt()
+        public IEnumerator DemoScene_CentreCircleIsPermanent()
         {
             yield return SceneManager.LoadSceneAsync("DemoScene", LoadSceneMode.Single);
             yield return null;
@@ -109,28 +109,22 @@ namespace ARInterior.Tests
             Assert.IsNotNull(reticle);
             yield return null;
             Assert.IsTrue(reticle.IsVisible, "The centre circle is always shown with a camera view");
-
-            var centre = PlacementReticle.ScreenCentre;
+            var camera = interaction.ViewCamera;
+            var centre = new Vector2(camera.pixelWidth * 0.5f, camera.pixelHeight * 0.5f);
             var hasSurface = interaction.Surfaces.TryRaycast(centre, out var hit);
             Assert.AreEqual(hasSurface ? ReticleState.Surface : ReticleState.Searching, reticle.State);
-            if (!hasSurface)
-                yield break;
-            Assert.Less(Vector3.Distance(hit.Pose.position, reticle.Position), 0.05f);
+            if (hasSurface)
+                Assert.Less(Vector3.Distance(hit.Pose.position, reticle.Position), 0.05f);
 
-            interaction.Placement.Arm(interaction.Placement.Catalog.Items[0]);
-            var add = hud.GetComponentsInChildren<HudButton>(true).First(b => b.name == "Add Button");
-            Assert.IsTrue(add.IsActive, "+ shows the place-here state while armed");
-            add.Button.onClick.Invoke();
-            Assert.AreEqual(1, interaction.Placement.PlacedCount, "+ places the armed item at the centre circle");
-            var placed = interaction.Placement.PlacedItems[0];
-            Assert.Less(Vector2.Distance(new Vector2(placed.transform.position.x, placed.transform.position.z),
-                new Vector2(hit.Pose.position.x, hit.Pose.position.z)), 0.05f);
+            hud.OpenCatalog();
             yield return null;
-            Assert.IsTrue(hud.EditBarVisible, "The new item is selected and the edit bar appears");
-
-            interaction.Selection.Deselect();
+            Assert.IsTrue(reticle.IsVisible, "Menus do not hide the circle");
+            reticle.Suppressed = true;
             yield return null;
-            Assert.IsFalse(hud.EditBarVisible);
+            Assert.IsFalse(reticle.IsVisible);
+            reticle.Suppressed = false;
+            yield return null;
+            Assert.IsTrue(reticle.IsVisible);
         }
     }
 }

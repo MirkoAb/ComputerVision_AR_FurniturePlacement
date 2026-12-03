@@ -27,8 +27,8 @@ namespace ARInterior.EditorTools.Setup
         public const string ARKitLoaderTypeName = "UnityEngine.XR.ARKit.ARKitLoader";
         public const string ARKitLoaderDefine = "UNITY_XR_ARKIT_LOADER_ENABLED";
         public const string MinimumIOSVersion = "16.0";
-        public const string Version = "1.5.0";
-        public const int BuildNumber = 6;
+        public const string Version = "1.5.1";
+        public const int BuildNumber = 7;
         public const string CameraUsageDescription =
             "The camera shows your room so you can place virtual furniture in it.";
 

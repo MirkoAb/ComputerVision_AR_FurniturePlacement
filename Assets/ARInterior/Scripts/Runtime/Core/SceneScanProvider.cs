@@ -23,6 +23,10 @@ namespace ARInterior.Core
             return false;
         }
 
+        /// <summary>Adds the short LiDAR / Mesh overview rows for the diagnostics panel.</summary>
+        public virtual void AppendSummary(DiagnosticsSummary summary) =>
+            summary.Add(DiagnosticsSummary.LiDAR, "Scan", Phase.ToString());
+
         public virtual void AppendDiagnostics(StringBuilder builder) =>
             builder.Append("Scan: ").Append(Phase.ToString()).Append(" · ").Append(Capability.ToString()).Append('\n');
 

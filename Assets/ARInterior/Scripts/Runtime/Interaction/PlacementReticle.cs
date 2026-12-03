@@ -52,6 +52,9 @@ namespace ARInterior.Interaction
         bool m_Placed;
 
         public ReticleState State { get; private set; } = ReticleState.Hidden;
+
+        /// <summary>Hides the circle temporarily (e.g. while a photo is taken); it reappears when cleared.</summary>
+        public bool Suppressed { get; set; }
         public bool IsVisible => State != ReticleState.Hidden;
         public Vector3 Position => m_Visual != null ? m_Visual.position : Vector3.zero;
 
@@ -106,7 +109,7 @@ namespace ARInterior.Interaction
                 return;
             var camera = m_Interaction.ViewCamera;
             var status = m_Interaction.StatusProvider;
-            if (camera == null || status == null || IsUnavailable(status.Current.State))
+            if (Suppressed || camera == null || status == null || IsUnavailable(status.Current.State))
             {
                 Hide();
                 return;

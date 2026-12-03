@@ -161,8 +161,7 @@ namespace ARInterior.EditorTools.Setup
                     IconRotate = sprites.Icons[UIAssets.IconRotate],
                     IconScale = sprites.Icons[UIAssets.IconScale],
                     IconDelete = sprites.Icons[UIAssets.IconDelete],
-                    IconPlus = sprites.Icons[UIAssets.IconPlus],
-                    IconCatalog = sprites.Icons[UIAssets.IconCatalog]
+                    IconPlus = sprites.Icons[UIAssets.IconPlus]
                 }
             };
 

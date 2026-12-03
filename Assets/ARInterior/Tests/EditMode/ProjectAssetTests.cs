@@ -43,6 +43,18 @@ namespace ARInterior.Tests
         }
 
         [Test]
+        public void FurniturePrefabs_AllScaleDownTo30Percent()
+        {
+            foreach (var item in LoadCatalog().Items)
+            {
+                var placed = item.Prefab;
+                Assert.AreEqual(FurnitureScaleLimits.Min, placed.MinScale, 1e-5f, $"{item.Id} minimum scale");
+                Assert.AreEqual(0.3f, FurnitureScaleLimits.Min, 1e-6f);
+                Assert.GreaterOrEqual(placed.MaxScale, 1f, $"{item.Id} keeps its maximum scale");
+            }
+        }
+
+        [Test]
         public void FurniturePrefabs_PassStructuralValidation()
         {
             var problems = new List<string>();

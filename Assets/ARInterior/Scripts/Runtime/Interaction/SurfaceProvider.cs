@@ -50,6 +50,11 @@ namespace ARInterior.Interaction
         }
 
         /// <summary>Called after placement or a surface drag: keep <paramref name="item"/> attached to <paramref name="surface"/>.</summary>
+        /// <summary>Adds short overview rows (planes, anchors) for the diagnostics panel.</summary>
+        public virtual void AppendSummary(ARInterior.Core.DiagnosticsSummary summary) =>
+            summary.Add(ARInterior.Core.DiagnosticsSummary.Scene, "Surfaces", HasSurfaces ? "found" : "none yet",
+                HasSurfaces ? ARInterior.Core.DiagnosticLevel.Good : ARInterior.Core.DiagnosticLevel.Warning);
+
         public virtual void AttachToSurface(PlacedFurniture item, Component surface) => ParentToRoot(item);
 
         /// <summary>Called after a free (axis) move: keep the item where it is.</summary>

@@ -366,8 +366,8 @@ namespace ARInterior.Tests
             m_Router.SetPointerSource(source);
             m_Placement.Arm(Definition("modern-chair"));
 
-            // A tap on the Select button (always visible in the bottom bar): handled by the UI only, nothing is placed.
-            var moveButton = m_Hud.GetComponentsInChildren<Button>(true).First(b => b.name == "Select Tool");
+            // A tap on the info button (always visible): handled by the UI only, nothing is placed.
+            var moveButton = m_Hud.GetComponentsInChildren<Button>(true).First(b => b.name == "Diagnostics Button");
             var buttonScreen = RectTransformUtility.WorldToScreenPoint(null, moveButton.transform.position);
             Assert.IsTrue(m_Router.IsOverUI(buttonScreen), "The button must be hit by the UI raycast");
             source.Enqueue(new PointerSample(1, buttonScreen, PointerPhase.Began));
@@ -483,11 +483,14 @@ namespace ARInterior.Tests
 
             Find("Scale Tool").onClick.Invoke();
             Assert.AreEqual(InteractionMode.Scale, m_Interaction.Mode);
-            Find("Select Tool").onClick.Invoke();
-            Assert.AreEqual(InteractionMode.Select, m_Interaction.Mode);
+            Find("Scale Tool").onClick.Invoke();
+            Assert.AreEqual(InteractionMode.Select, m_Interaction.Mode, "Tapping the active tool again returns to selection");
 
+            // Aim at the ceiling so picking a model cannot place it at the centre circle: it stays armed.
+            m_Camera.transform.rotation = Quaternion.Euler(-70f, 0f, 0f);
             Find("Card Bookshelf").onClick.Invoke();
             Assert.AreEqual("bookshelf", m_Placement.ArmedItem.Id);
+            Assert.AreEqual(0, m_Placement.PlacedCount);
             Find("Card Bookshelf").onClick.Invoke();
             Assert.IsFalse(m_Placement.IsArmed, "Tapping the armed card again cancels placement");
 
@@ -563,6 +566,8 @@ namespace ARInterior.Tests
             Button Find(string name) => m_Hud.GetComponentsInChildren<Button>(true).First(b => b.name == name);
 
             Assert.IsFalse(m_Hud.CatalogVisible, "The sheet starts hidden");
+            // Aim at the ceiling: no surface under the centre circle, so a picked model stays armed.
+            m_Camera.transform.rotation = Quaternion.Euler(-70f, 0f, 0f);
             Find("Open Catalogue Button").onClick.Invoke();
             Assert.IsTrue(m_Hud.CatalogVisible);
             Find("Card Sofa").onClick.Invoke();

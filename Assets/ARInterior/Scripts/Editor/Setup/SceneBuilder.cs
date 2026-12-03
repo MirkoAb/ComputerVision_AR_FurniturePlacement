@@ -177,7 +177,10 @@ namespace ARInterior.EditorTools.Setup
             var reticle = app.AddComponent<PlacementReticle>();
             reticle.Configure(interaction, context.ReticleMaterial);
 
-            UIBuilder.Build(context.UIStyle, interaction, catalog, alternateScene, alternateLabel, scanner);
+            // Shutter: photo of the AR frame (camera + furniture, HUD hidden); configured by the HUD builder.
+            var photo = app.AddComponent<ARInterior.Capture.ARPhotoCapture>();
+
+            UIBuilder.Build(context.UIStyle, interaction, catalog, alternateScene, alternateLabel, scanner, reticle, photo);
         }
 
         static Camera CreateARCamera(Transform parent)

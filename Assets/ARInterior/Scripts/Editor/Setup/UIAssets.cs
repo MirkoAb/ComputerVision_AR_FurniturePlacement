@@ -17,7 +17,7 @@ namespace ARInterior.EditorTools.Setup
         public const string IconDelete = SetupPaths.UI + "/Icon_Delete.png";
         public const string Capsule = SetupPaths.UI + "/UI_Capsule.png";
         public const string IconPlus = SetupPaths.UI + "/Icon_Plus.png";
-        public const string IconCatalog = SetupPaths.UI + "/Icon_Catalog.png";
+
 
         /// <summary>Corner radius (px) painted into <see cref="RoundedPanel"/>; UIBuilder scales it per element.</summary>
         public const float RoundedRadius = 30f;
@@ -54,7 +54,7 @@ namespace ARInterior.EditorTools.Setup
             sprites.Icons[IconScale] = Save(IconScale, PaintScale(), Vector4.zero);
             sprites.Icons[IconDelete] = Save(IconDelete, PaintDelete(), Vector4.zero);
             sprites.Icons[IconPlus] = Save(IconPlus, PaintPlus(), Vector4.zero);
-            sprites.Icons[IconCatalog] = Save(IconCatalog, PaintCatalog(), Vector4.zero);
+
             return sprites;
         }
 
@@ -121,17 +121,6 @@ namespace ARInterior.EditorTools.Setup
             var p = new IconPainter(128);
             p.Line(new Vector2(64f, 18f), new Vector2(64f, 110f), 14f);
             p.Line(new Vector2(18f, 64f), new Vector2(110f, 64f), 14f);
-            return p;
-        }
-
-        /// <summary>Furniture catalogue: 2 × 2 grid of rounded tiles.</summary>
-        static IconPainter PaintCatalog()
-        {
-            var p = new IconPainter(128);
-            p.RoundedRectOutline(new Vector2(16f, 70f), new Vector2(58f, 112f), 10f, 9f);
-            p.RoundedRectOutline(new Vector2(70f, 70f), new Vector2(112f, 112f), 10f, 9f);
-            p.RoundedRectOutline(new Vector2(16f, 16f), new Vector2(58f, 58f), 10f, 9f);
-            p.RoundedRectOutline(new Vector2(70f, 16f), new Vector2(112f, 58f), 10f, 9f);
             return p;
         }
 

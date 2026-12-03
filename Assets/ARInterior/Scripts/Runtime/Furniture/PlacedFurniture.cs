@@ -16,7 +16,7 @@ namespace ARInterior.Furniture
         [SerializeField] Vector3 m_Dimensions = Vector3.one;
         [SerializeField] BoxCollider m_SelectionCollider;
         [SerializeField] Renderer[] m_Renderers = Array.Empty<Renderer>();
-        [SerializeField, Min(0.05f)] float m_MinScale = 0.5f;
+        [SerializeField, Min(0.05f)] float m_MinScale = FurnitureScaleLimits.Min;
         [SerializeField, Min(0.05f)] float m_MaxScale = 2f;
 
         bool m_IsBeingDestroyed;

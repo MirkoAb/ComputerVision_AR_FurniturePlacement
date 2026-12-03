@@ -219,3 +219,15 @@ Readiness counts horizontal-up planes only.
 
 HUD layout (Measure as UX reference): top row 36 pt (switch only when relevant · status capsule · info), centre
 circle in 3D, bottom bar 44/64/44 pt (catalogue · + · select), contextual edit bar and options above it.
+
+## HUD features (1.5.1)
+
+- `TextPillFitter` — sizes centre-anchored pills to their text (status, selection, guidance).
+- `SheetDismissGesture` — on the catalogue's drag handle: follows the finger downwards, closes past 25 % of the sheet
+  height or on a fast flick, springs back otherwise; `Dismissed` → `ARInteriorHUD.CloseCatalog`. Opening slides up.
+- `ARPhotoCapture` (namespace `ARInterior.Capture`) — shutter: deselect (outline/gizmo off), suppress the centre circle,
+  disable the HUD canvas, wait one frame, `ScreenCapture.CaptureScreenshotAsTexture()` at end of frame, restore, JPEG
+  → iOS plugin `ARInterior_SavePhotoToLibrary` (PHPhotoLibrary, add-only) → `UnitySendMessage` result → HUD message.
+- `DiagnosticsSummary` (Core) — providers implement `AppendSummary` (status: session, tracking, occlusion; scanner:
+  LiDAR, reconstruction, geometry, mesh; surfaces: planes, anchors); `AppendDiagnostics` text stays as the details log.
+- Furniture scale range: `FurnitureScaleLimits.Min` = 0.3 for every model; `TransformController` clamps to it.

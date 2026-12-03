@@ -13,6 +13,12 @@ namespace ARInterior.Demo
             builder.Append("Tracking, anchors, depth and occlusion apply to the AR scene only.\n");
         }
 
+        public override void AppendSummary(DiagnosticsSummary summary)
+        {
+            summary.Add(DiagnosticsSummary.Tracking, "Mode", "Demo room (no AR)");
+            summary.Add(DiagnosticsSummary.Occlusion, "Occlusion", "AR scene only");
+        }
+
         void OnEnable()
         {
             Publish(new ExperienceStatus(ExperienceState.Demo, "Demo mode · virtual room",

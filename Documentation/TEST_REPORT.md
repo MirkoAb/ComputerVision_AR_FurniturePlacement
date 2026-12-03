@@ -3,6 +3,16 @@
 Date: 2026-10-23 · Unity 6000.6.5f1 (batch mode, macOS arm64, Metal) · active build target Android.
 Statuses: **PASSED** = executed and passed, **FAILED** = executed and failed, **NOT RUN** = could not be executed.
 
+## 1.5.1 — Measure-style polish (2026-12-04)
+
+| Check | Status | Notes |
+|---|---|---|
+| Unity compilation, setup, validator | NOT RUN | run `Builds/ci/run_full_ios.command` |
+| EditMode (+ `DiagnosticsSummaryTests` 2, 30 % scale asset test) | NOT RUN | |
+| PlayMode (+ `HudFeatureTests` 5; demo tests updated) | NOT RUN | |
+| iPhone: photo to Photos, swipe, diagnostics, layout | NOT RUN | `IPHONE_TEST_CHECKLIST.md` |
+| 1.5.0 on iPhone (user screenshots) | Observed | app runs, LiDAR scanning shown, circle, placement, outline; layout issues fixed in 1.5.1 |
+
 ## 1.5.0 — continuous scanning, Measure-style HUD (2026-12-04)
 
 | Check | Status | Notes |

@@ -106,7 +106,7 @@ namespace ARInterior.Interaction
 
             if (!m_SurfaceProvider.TryRaycast(screenPosition, out var hit))
             {
-                LastFailureReason = "No surface detected there — tap a highlighted surface";
+                LastFailureReason = "No surface there — aim at the floor or a table";
                 return false;
             }
 

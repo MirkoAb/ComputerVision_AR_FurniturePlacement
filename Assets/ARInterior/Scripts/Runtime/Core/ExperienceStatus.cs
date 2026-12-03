@@ -66,6 +66,10 @@ namespace ARInterior.Core
             builder.Append("State: ").Append(m_Current.State.ToString()).Append('\n');
         }
 
+        /// <summary>Adds the short, grouped overview rows (tracking, occlusion) for the diagnostics panel.</summary>
+        public virtual void AppendSummary(DiagnosticsSummary summary) =>
+            summary.Add(DiagnosticsSummary.Tracking, "State", m_Current.State.ToString());
+
         /// <summary>Switches the occlusion source (environment depth / people segmentation). False when unsupported.</summary>
         public virtual bool TryToggleOcclusionSource(out string label)
         {

@@ -174,6 +174,8 @@ namespace ARInterior.EditorTools.Setup
                 problems.Add($"{id}: root is not on the Furniture layer");
             if (prefab.MinScale <= 0f || prefab.MaxScale < prefab.MinScale || prefab.MinScale > 1f || prefab.MaxScale < 1f)
                 problems.Add($"{id}: invalid scale limits [{prefab.MinScale}, {prefab.MaxScale}]");
+            if (!Mathf.Approximately(prefab.MinScale, FurnitureScaleLimits.Min))
+                problems.Add($"{id}: minimum scale must be {FurnitureScaleLimits.Min:P0} (is {prefab.MinScale:P0})");
         }
 
         static Bounds TransformBounds(Transform from, Transform to, Bounds bounds)
@@ -242,6 +244,8 @@ namespace ARInterior.EditorTools.Setup
             var iosApis = PlayerSettings.GetGraphicsAPIs(BuildTarget.iOS);
             if (iosApis.Length == 0 || iosApis[0] != GraphicsDeviceType.Metal)
                 problems.Add("Metal must be the iOS graphics API");
+            if (!System.IO.File.Exists(IOSPhotoLibraryPostprocessor.NativePluginPath))
+                problems.Add($"iOS photo plugin missing: {IOSPhotoLibraryPostprocessor.NativePluginPath} (shutter cannot save to Photos)");
             if (!PlatformSetup.HasAppIcon())
                 problems.Add($"iOS app icon slots must use {SetupPaths.AppIcon}");
             if (PlayerSettings.Android.minSdkVersion < PlatformSetup.MinimumSdk)
@@ -299,6 +303,9 @@ namespace ARInterior.EditorTools.Setup
             RequireOne<PlacementController>();
             RequireOne<AxisGizmo>();
             RequireOne<ARInteriorHUD>();
+            RequireOne<ARInterior.Capture.ARPhotoCapture>();
+            RequireOne<PlacementReticle>();
+            RequireOne<SheetDismissGesture>();
             RequireOne<UnityEngine.EventSystems.EventSystem>();
             if (isAR)
             {
