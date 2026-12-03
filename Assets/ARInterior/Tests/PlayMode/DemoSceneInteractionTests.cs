@@ -366,8 +366,8 @@ namespace ARInterior.Tests
             m_Router.SetPointerSource(source);
             m_Placement.Arm(Definition("modern-chair"));
 
-            // A tap on the Move tool button: handled by the UI only, nothing is placed.
-            var moveButton = m_Hud.GetComponentsInChildren<Button>(true).First(b => b.name == "Move Tool");
+            // A tap on the Select button (always visible in the bottom bar): handled by the UI only, nothing is placed.
+            var moveButton = m_Hud.GetComponentsInChildren<Button>(true).First(b => b.name == "Select Tool");
             var buttonScreen = RectTransformUtility.WorldToScreenPoint(null, moveButton.transform.position);
             Assert.IsTrue(m_Router.IsOverUI(buttonScreen), "The button must be hit by the UI raycast");
             source.Enqueue(new PointerSample(1, buttonScreen, PointerPhase.Began));

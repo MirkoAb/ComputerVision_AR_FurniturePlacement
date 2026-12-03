@@ -1,6 +1,31 @@
 # Changelog
 
-## 1.4.0 — unreleased (LiDAR scene reconstruction, scanning without a visible grid)
+## 1.5.0 — unreleased (continuous scanning, Measure-style HUD)
+
+### Changed — scanning is continuous
+- No Start / Finish / Resume. `ScanStateMachine` now only names the situation: Initializing → Scanning, with
+  TrackingLost and Paused (app in background) as temporary states; UI actions are not inputs.
+- `LiDARSceneScanner` enables the `ARMeshManager` automatically as soon as the AR session provides a meshing subsystem
+  and keeps it running for the whole session (menus, sheets, selection, tool changes never touch it). Tracking loss and
+  app pauses keep all chunks; ARKit pauses/relocalizes the session itself. Meshing stops only if the device delivers no
+  mesh (non-LiDAR fallback) or the component is destroyed. A LiDAR device (scene depth supported) never times out.
+- `SceneScanProvider` lost its command methods (Begin/Finish/Resume).
+
+### Changed — Measure-style HUD
+- Removed: start screen, Finish/Resume button, large glass capsules.
+- Top: compact 36 pt row — scene switch (AR: only when AR is unsupported), status capsule ("AR Interior" +
+  "LiDAR · Scanning" / "Scanning" / "Tracking Lost" / "Paused"), info button.
+- Centre: `PlacementReticle` is now the permanent centre circle — thin ring, constant on-screen size, lies flat on the
+  surface under the centre (plane or LiDAR mesh), floats dimmed while searching, accent colour over furniture, drawn
+  over the camera image (ZTest Always). Hidden only when AR is unavailable.
+- Bottom: catalogue (44 pt) · **+** (64 pt; places the armed item at the circle, otherwise opens the catalogue) ·
+  select (44 pt). Contextual edit bar (Move · Rotate · Scale · Delete) and tool options appear only with a selection;
+  the object-name pill too.
+- Neutral dark translucent fills (no blur), white glyphs, accent #FFB000. New catalogue icon.
+- Tests: `ScanStateMachineTests` rewritten (9), `ScanningTests` (4), UI-priority test taps the Select button.
+  Screenshot `00_demo_empty_centre_circle.png` added to the opt-in screenshot test.
+
+## 1.4.0 — 2026-12-03 (LiDAR scene reconstruction, scanning without a visible grid)
 
 ### Audit findings (before this version)
 - LiDAR was used **only for depth occlusion** (`AROcclusionManager`). There was no `ARMeshManager`, so ARKit

@@ -74,6 +74,7 @@ namespace ARInterior.Tests
             yield return null;
             var interaction = Object.FindAnyObjectByType<InteractionController>();
             var placement = interaction.Placement;
+            yield return Capture("00_demo_empty_centre_circle.png");
 
             void Place(string id, Vector3 position, float yaw)
             {

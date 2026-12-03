@@ -32,19 +32,28 @@ namespace ARInterior.EditorTools.Setup
             public Sprite IconScale;
             public Sprite IconDelete;
             public Sprite IconPlus;
+            public Sprite IconCatalog;
         }
 
         // Apple system colours (light appearance).
-        static readonly Color Glass = new Color(1f, 1f, 1f, 0.80f);
-        static readonly Color HudPill = new Color(0f, 0f, 0f, 0.55f);
+        // Camera HUD: neutral dark translucent fills with white glyphs (no blur); "on" = white fill, dark glyph.
+        static readonly Color HudFill = new Color(0.07f, 0.07f, 0.08f, 0.55f);
+        static readonly Color HudOn = new Color(1f, 1f, 1f, 0.92f);
+        static readonly Color HudGlyph = Color.white;
+        static readonly Color HudGlyphOn = new Color32(0x1C, 0x1C, 0x1E, 0xFF);
+        static readonly Color HudSecondary = new Color(1f, 1f, 1f, 0.68f);
+        static readonly Color HudTrack = new Color(1f, 1f, 1f, 0.14f);
+        static readonly Color Accent = new Color32(0xFF, 0xB0, 0x00, 0xFF);
+        static readonly Color DarkRed = new Color32(0xFF, 0x45, 0x3A, 0xFF);
+        // Catalogue sheet (light, like a standard iOS sheet).
         static readonly Color Label = new Color32(0x00, 0x00, 0x00, 0xFF);
-        static readonly Color SecondaryLabel = new Color32(0x3C, 0x3C, 0x43, 0xFF);
+
         static readonly Color TertiaryLabel = new Color32(0x6C, 0x6C, 0x70, 0xFF);
         static readonly Color SystemBlue = new Color32(0x00, 0x7A, 0xFF, 0xFF);
-        static readonly Color SystemRed = new Color32(0xD7, 0x00, 0x15, 0xFF);
+
         static readonly Color Clear = new Color(1f, 1f, 1f, 0f);
-        static readonly Color MenuSelected = new Color(0f, 0f, 0f, 0.08f);
-        static readonly Color SegmentTrack = new Color(0.4627f, 0.4627f, 0.502f, 0.16f);
+
+
         static readonly Color GroupedBackground = new Color32(0xF2, 0xF2, 0xF7, 0xFF);
         static readonly Color Separator = new Color(0.235f, 0.235f, 0.263f, 0.29f);
         static readonly Color ArmedRow = new Color(0f, 0.478f, 1f, 0.12f);
@@ -60,7 +69,7 @@ namespace ARInterior.EditorTools.Setup
         {
             if (style.Font == null)
                 throw new System.InvalidOperationException("TextMeshPro font asset missing; import TMP Essential Resources first.");
-            if (style.Capsule == null || style.IconPlus == null)
+            if (style.Capsule == null || style.IconPlus == null || style.IconCatalog == null)
                 throw new System.InvalidOperationException("UI sprites missing; run UIAssets.BuildAll() first.");
 
             var canvasGo = new GameObject("HUD Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler),
@@ -81,79 +90,73 @@ namespace ARInterior.EditorTools.Setup
 
             var hud = canvasGo.AddComponent<ARInteriorHUD>();
 
-            // ---------------------------------------------------------------- top row: scene switch · status · info
+            // Layout (iOS Measure as UX reference, not a copy): the camera owns the screen; a thin top row (scene
+            // switch only when relevant · compact status capsule · info), the centre circle in 3D (PlacementReticle),
+            // and a bottom bar (catalogue · + · select) with a contextual edit bar above it while something is
+            // selected. Neutral dark translucent fills, no blur. Sizes in iOS points (Pt): 36 pt top controls, 44 pt
+            // side buttons, 64 pt + button.
+
+            // ---------------------------------------------------------------- top row: switch · status · info
             var topBar = CreateRect("Top Bar", safeArea);
-            Anchor(topBar, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(-32f, 44f * Pt));
+            Anchor(topBar, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -10f * Pt), new Vector2(-32f * Pt, 36f * Pt));
 
-            // Top-left: the scan button (Finish / Resume) in AR, the scene switch in the demo scene.
-            HudButton switchButton = null;
-            HudButton scanControlButton = null;
-            if (scanner == null)
-            {
-                switchButton = CreateCapsuleTextButton("Switch Scene Button", topBar, style, alternateSceneLabel, 15f,
-                    Glass, SystemBlue, Label, Color.white, 44f * Pt);
-                Anchor((RectTransform)switchButton.transform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(96f * Pt, 44f * Pt));
-            }
-            else
-            {
-                scanControlButton = CreateCapsuleTextButton("Scan Control Button", topBar, style, "Finish", 15f,
-                    Glass, SystemBlue, Label, Color.white, 44f * Pt);
-                Anchor((RectTransform)scanControlButton.transform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(96f * Pt, 44f * Pt));
-                scanControlButton.gameObject.SetActive(false);
-            }
+            var switchButton = CreateCapsuleTextButton("Switch Scene Button", topBar, style, scanner == null ? alternateSceneLabel : "Demo", 13f,
+                HudFill, HudOn, HudGlyph, HudGlyphOn, 36f * Pt);
+            Anchor((RectTransform)switchButton.transform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(64f * Pt, 36f * Pt));
 
-            var statusPill = CreateCapsulePanel("Status Pill", topBar, style, Glass, 44f * Pt, false);
-            Anchor(statusPill, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(40f, 0f), new Vector2(176f * Pt, 44f * Pt));
-            var dot = CreateImage("Status Dot", statusPill, style.Circle, SystemBlue, false);
-            Anchor(dot.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f * Pt, 0f), new Vector2(8f * Pt, 8f * Pt));
-            var title = CreateText("Title", statusPill, style, "AR Interior Design", 13f * Pt, FontStyles.Bold, TextAlignmentOptions.BottomLeft, Label);
-            Anchor(title.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(14f * Pt, -2f), new Vector2(-40f * Pt, -6f));
-            var statusLabel = CreateText("Status Label", statusPill, style, "Starting…", 12f * Pt, FontStyles.Normal, TextAlignmentOptions.TopLeft, SecondaryLabel);
-            Anchor(statusLabel.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(14f * Pt, 2f), new Vector2(-40f * Pt, -6f));
+            var statusPill = CreateCapsulePanel("Status Pill", topBar, style, HudFill, 36f * Pt, false);
+            Anchor(statusPill, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(176f * Pt, 36f * Pt));
+            var dot = CreateImage("Status Dot", statusPill, style.Circle, HudOn, false);
+            Anchor(dot.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(14f * Pt, 0f), new Vector2(7f * Pt, 7f * Pt));
+            var title = CreateText("Title", statusPill, style, "AR Interior", 12f * Pt, FontStyles.Bold, TextAlignmentOptions.BottomLeft, HudGlyph);
+            Anchor(title.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(13f * Pt, -1f * Pt), new Vector2(-42f * Pt, -2f * Pt));
+            var statusLabel = CreateText("Status Label", statusPill, style, "Starting AR…", 11f * Pt, FontStyles.Normal, TextAlignmentOptions.TopLeft, HudSecondary);
+            Anchor(statusLabel.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(13f * Pt, 1f * Pt), new Vector2(-42f * Pt, -2f * Pt));
             statusLabel.enableAutoSizing = true;
             statusLabel.fontSizeMin = 9f * Pt;
-            statusLabel.fontSizeMax = 12f * Pt;
+            statusLabel.fontSizeMax = 11f * Pt;
 
-            var diagnosticsButton = CreateCircleTextButton("Diagnostics Button", topBar, style, "i", 19f, Glass, SystemBlue, Label, Color.white, 44f * Pt);
-            Anchor((RectTransform)diagnosticsButton.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(44f * Pt, 44f * Pt));
+            var diagnosticsButton = CreateCircleTextButton("Diagnostics Button", topBar, style, "i", 15f, HudFill, HudOn, HudGlyph, HudGlyphOn, 36f * Pt);
+            Anchor((RectTransform)diagnosticsButton.transform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(36f * Pt, 36f * Pt));
 
-            // Selection HUD pill (touch-transparent), like the object name capsule in AR Quick Look.
-            var selectionPill = CreateCapsulePanel("Selection Pill", safeArea, style, HudPill, 30f * Pt, false);
-            Anchor(selectionPill, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f - 54f * Pt), new Vector2(250f * Pt, 30f * Pt));
-            var selectionLabel = CreateText("Selection Label", selectionPill, style, "Nothing Selected", 13f * Pt, FontStyles.Bold, TextAlignmentOptions.Center, Color.white);
-            Anchor(selectionLabel.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-24f * Pt, 0f));
+            // Selected object name (touch-transparent, contextual), like the label in AR Quick Look.
+            var selectionPill = CreateCapsulePanel("Selection Pill", safeArea, style, HudFill, 26f * Pt, false);
+            Anchor(selectionPill, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -54f * Pt), new Vector2(210f * Pt, 26f * Pt));
+            var selectionLabel = CreateText("Selection Label", selectionPill, style, "Nothing Selected", 12f * Pt, FontStyles.Bold, TextAlignmentOptions.Center, HudGlyph);
+            Anchor(selectionLabel.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-20f * Pt, 0f));
+            selectionPill.gameObject.SetActive(false);
 
-            // Diagnostics panel: hidden by default, touch-transparent so it never blocks the scene.
-            var diagnosticsPanel = CreateRoundedPanel("Diagnostics Panel", safeArea, style, new Color(0f, 0f, 0f, 0.72f), 20f * Pt, false);
-            Anchor(diagnosticsPanel, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -16f - 170f * Pt), new Vector2(760f, 640f));
+            // Diagnostics panel: hidden by default, touch-transparent except for its buttons.
+            var diagnosticsPanel = CreateRoundedPanel("Diagnostics Panel", safeArea, style, new Color(0f, 0f, 0f, 0.72f), 16f * Pt, false);
+            Anchor(diagnosticsPanel, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -54f * Pt), new Vector2(760f, 640f));
             var diagnosticsLabel = CreateText("Diagnostics Label", diagnosticsPanel, style, "Diagnostics", 22f, FontStyles.Normal, TextAlignmentOptions.TopLeft, Color.white);
             diagnosticsLabel.textWrappingMode = TextWrappingModes.Normal;
             diagnosticsLabel.overflowMode = TextOverflowModes.Truncate;
             Anchor(diagnosticsLabel.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, 30f), new Vector2(-40f, -96f));
             var diagIdle = new Color(1f, 1f, 1f, 0.16f);
-            var smoothingButton = CreateCapsuleTextButton("Depth Smoothing Button", diagnosticsPanel, style, "Smoothing: on", 9f, diagIdle, SystemBlue, Color.white, Color.white, 56f);
+            var smoothingButton = CreateCapsuleTextButton("Depth Smoothing Button", diagnosticsPanel, style, "Smoothing: on", 9f, diagIdle, HudOn, Color.white, HudGlyphOn, 56f);
             Anchor((RectTransform)smoothingButton.transform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 14f), new Vector2(240f, 56f));
-            var marginButton = CreateCapsuleTextButton("Occlusion Margin Button", diagnosticsPanel, style, "Margin: on", 9f, diagIdle, SystemBlue, Color.white, Color.white, 56f);
+            var marginButton = CreateCapsuleTextButton("Occlusion Margin Button", diagnosticsPanel, style, "Margin: on", 9f, diagIdle, HudOn, Color.white, HudGlyphOn, 56f);
             Anchor((RectTransform)marginButton.transform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(268f, 14f), new Vector2(220f, 56f));
-            var sourceButton = CreateCapsuleTextButton("Occlusion Source Button", diagnosticsPanel, style, "Source: Depth", 9f, diagIdle, SystemBlue, Color.white, Color.white, 56f);
+            var sourceButton = CreateCapsuleTextButton("Occlusion Source Button", diagnosticsPanel, style, "Source: Depth", 9f, diagIdle, HudOn, Color.white, HudGlyphOn, 56f);
             Anchor((RectTransform)sourceButton.transform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(500f, 14f), new Vector2(244f, 56f));
             HudButton previewButton = null;
             if (scanner != null)
             {
-                // Second button row for the scan mesh preview (developer check that LiDAR geometry exists).
+                // Second button row: developer preview of the hidden LiDAR mesh (proof that geometry exists).
                 diagnosticsPanel.sizeDelta = new Vector2(760f, 720f);
                 diagnosticsLabel.rectTransform.anchoredPosition = new Vector2(0f, 66f);
                 diagnosticsLabel.rectTransform.sizeDelta = new Vector2(-40f, -168f);
-                previewButton = CreateCapsuleTextButton("Scan Mesh Preview Button", diagnosticsPanel, style, "Mesh: hidden", 9f, diagIdle, SystemBlue, Color.white, Color.white, 56f);
+                previewButton = CreateCapsuleTextButton("Scan Mesh Preview Button", diagnosticsPanel, style, "Mesh: hidden", 9f, diagIdle, HudOn, Color.white, HudGlyphOn, 56f);
                 Anchor((RectTransform)previewButton.transform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 84f), new Vector2(240f, 56f));
             }
             diagnosticsPanel.gameObject.SetActive(false);
 
-            // ---------------------------------------------------------------- guidance (touch-transparent HUD pill)
-            var guidance = CreateRoundedPanel("Guidance Banner", safeArea, style, HudPill, 16f * Pt, false);
-            Anchor(guidance, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -16f - 96f * Pt), new Vector2(330f * Pt, 100f));
+            // ---------------------------------------------------------------- guidance (touch-transparent, compact)
+            var guidance = CreateRoundedPanel("Guidance Banner", safeArea, style, HudFill, 12f * Pt, false);
+            Anchor(guidance, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -86f * Pt), new Vector2(300f * Pt, 60f));
             var guidanceLayout = guidance.gameObject.AddComponent<VerticalLayoutGroup>();
-            guidanceLayout.padding = new RectOffset(48, 48, 26, 26);
+            guidanceLayout.padding = new RectOffset(Mathf.RoundToInt(12f * Pt), Mathf.RoundToInt(12f * Pt), Mathf.RoundToInt(6f * Pt), Mathf.RoundToInt(6f * Pt));
             guidanceLayout.childAlignment = TextAnchor.MiddleCenter;
             guidanceLayout.childControlHeight = true;
             guidanceLayout.childControlWidth = true;
@@ -161,27 +164,28 @@ namespace ARInterior.EditorTools.Setup
             guidanceLayout.childForceExpandWidth = true;
             var guidanceFitter = guidance.gameObject.AddComponent<ContentSizeFitter>();
             guidanceFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            var guidanceLabel = CreateText("Guidance Label", guidance, style, "Move iPhone slowly to scan the room", 15f * Pt, FontStyles.Normal, TextAlignmentOptions.Center, Color.white);
+            var guidanceLabel = CreateText("Guidance Label", guidance, style, "Move iPhone slowly to scan the room", 13f * Pt, FontStyles.Normal, TextAlignmentOptions.Center, HudGlyph);
             guidanceLabel.textWrappingMode = TextWrappingModes.Normal;
 
-            // ---------------------------------------------------------------- bottom row: Select · + · Delete
+            // ---------------------------------------------------------------- bottom bar: catalogue · + · select
             var bottomRow = CreateRect("Bottom Controls", safeArea);
-            Anchor(bottomRow, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 20f * Pt), new Vector2(-48f, 96f * Pt));
+            Anchor(bottomRow, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 16f * Pt), new Vector2(-32f * Pt, 64f * Pt));
 
-            var selectTool = CreateCapsuleIconButton("Select Tool", bottomRow, style, "Select", style.IconSelect,
-                Glass, SystemBlue, Label, Color.white, 52f * Pt);
-            Anchor((RectTransform)selectTool.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -10f * Pt), new Vector2(124f * Pt, 52f * Pt));
+            var openCatalogButton = CreateCircleIconButton("Open Catalogue Button", bottomRow, style, style.IconCatalog, 20f,
+                HudFill, HudOn, HudGlyph, HudGlyphOn, 44f * Pt);
+            Anchor((RectTransform)openCatalogButton.transform, new Vector2(0.2f, 0.5f), new Vector2(0.2f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(44f * Pt, 44f * Pt));
 
-            var deleteTool = CreateCapsuleIconButton("Delete Tool", bottomRow, style, "Delete", style.IconDelete,
-                Glass, Glass, SystemRed, SystemRed, 52f * Pt);
-            Anchor((RectTransform)deleteTool.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(0f, -10f * Pt), new Vector2(124f * Pt, 52f * Pt));
+            var addButton = CreateCircleIconButton("Add Button", bottomRow, style, style.IconPlus, 24f,
+                Color.white, Accent, HudGlyphOn, HudGlyphOn, 64f * Pt);
+            Anchor((RectTransform)addButton.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64f * Pt, 64f * Pt));
 
-            var openCatalogButton = CreateAddButton("Open Catalogue Button", bottomRow, style);
-            Anchor((RectTransform)openCatalogButton.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(84f * Pt, 96f * Pt));
+            var selectTool = CreateCircleIconButton("Select Tool", bottomRow, style, style.IconSelect, 20f,
+                HudFill, HudOn, HudGlyph, HudGlyphOn, 44f * Pt);
+            Anchor((RectTransform)selectTool.transform, new Vector2(0.8f, 0.5f), new Vector2(0.8f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(44f * Pt, 44f * Pt));
 
-            // ---------------------------------------------------------------- edit menu: Move · Rotate · Scale
-            var toolbar = CreateCapsulePanel("Tool Bar", safeArea, style, Glass, 50f * Pt, true);
-            Anchor(toolbar, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 128f * Pt), new Vector2(270f * Pt, 50f * Pt));
+            // ---------------------------------------------------------------- contextual edit bar (selection only)
+            var toolbar = CreateCapsulePanel("Tool Bar", safeArea, style, HudFill, 48f * Pt, true);
+            Anchor(toolbar, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 92f * Pt), new Vector2(236f * Pt, 48f * Pt));
             var toolLayout = toolbar.gameObject.AddComponent<HorizontalLayoutGroup>();
             var inset = Mathf.RoundToInt(4f * Pt);
             toolLayout.padding = new RectOffset(inset, inset, inset, inset);
@@ -192,37 +196,39 @@ namespace ARInterior.EditorTools.Setup
             toolLayout.childForceExpandWidth = true;
             toolLayout.childForceExpandHeight = true;
 
-            var moveTool = CreateMenuButton("Move Tool", toolbar, style, "Move", style.IconMove);
-            var rotateTool = CreateMenuButton("Rotate Tool", toolbar, style, "Rotate", style.IconRotate);
-            var scaleTool = CreateMenuButton("Scale Tool", toolbar, style, "Scale", style.IconScale);
+            var moveTool = CreateMenuButton("Move Tool", toolbar, style, "Move", style.IconMove, HudGlyph);
+            var rotateTool = CreateMenuButton("Rotate Tool", toolbar, style, "Rotate", style.IconRotate, HudGlyph);
+            var scaleTool = CreateMenuButton("Scale Tool", toolbar, style, "Scale", style.IconScale, HudGlyph);
+            var deleteTool = CreateMenuButton("Delete Tool", toolbar, style, "Delete", style.IconDelete, DarkRed);
+            toolbar.gameObject.SetActive(false);
 
             // ---------------------------------------------------------------- tool options (segmented controls)
             var options = CreateRect("Tool Options", safeArea);
-            Anchor(options, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 188f * Pt), new Vector2(-32f, 44f * Pt));
+            Anchor(options, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 148f * Pt), new Vector2(-32f, 36f * Pt));
 
             var moveOptions = CreateOptionsRow("Move Options", options, style);
-            AddRowLabel(moveOptions, style, "Move along", 92f * Pt);
+            AddRowLabel(moveOptions, style, "Along", 50f * Pt);
             var moveConstraintButtons = new[]
             {
-                CreateSegment("Move Floor", moveOptions, style, "Floor", 58f * Pt),
-                CreateSegment("Move X", moveOptions, style, "X", 40f * Pt),
-                CreateSegment("Move Y", moveOptions, style, "Y", 40f * Pt),
-                CreateSegment("Move Z", moveOptions, style, "Z", 40f * Pt)
+                CreateSegment("Move Floor", moveOptions, style, "Floor", 52f * Pt),
+                CreateSegment("Move X", moveOptions, style, "X", 34f * Pt),
+                CreateSegment("Move Y", moveOptions, style, "Y", 34f * Pt),
+                CreateSegment("Move Z", moveOptions, style, "Z", 34f * Pt)
             };
 
             var rotateOptions = CreateOptionsRow("Rotate Options", options, style);
-            AddRowLabel(rotateOptions, style, "Axis", 40f * Pt);
+            AddRowLabel(rotateOptions, style, "Axis", 36f * Pt);
             var rotateAxisButtons = new[]
             {
-                CreateSegment("Rotate X", rotateOptions, style, "X", 40f * Pt),
-                CreateSegment("Rotate Y", rotateOptions, style, "Y", 40f * Pt),
-                CreateSegment("Rotate Z", rotateOptions, style, "Z", 40f * Pt)
+                CreateSegment("Rotate X", rotateOptions, style, "X", 34f * Pt),
+                CreateSegment("Rotate Y", rotateOptions, style, "Y", 34f * Pt),
+                CreateSegment("Rotate Z", rotateOptions, style, "Z", 34f * Pt)
             };
-            var snapButton = CreateSegment("Snap Toggle", rotateOptions, style, "Snap 15° Off", 104f * Pt);
+            var snapButton = CreateSegment("Snap Toggle", rotateOptions, style, "Snap 15° Off", 96f * Pt);
 
             var scaleOptions = CreateOptionsRow("Scale Options", options, style);
-            var scaleLabel = AddRowLabel(scaleOptions, style, "Size 100%", 100f * Pt);
-            var resetScaleButton = CreateSegment("Reset Size", scaleOptions, style, "Reset Size", 96f * Pt);
+            var scaleLabel = AddRowLabel(scaleOptions, style, "Size 100%", 86f * Pt);
+            var resetScaleButton = CreateSegment("Reset Size", scaleOptions, style, "Reset", 60f * Pt);
 
             // ---------------------------------------------------------------- "Add Furniture" sheet
             var sheetRoot = CreateRect("Catalogue", safeArea);
@@ -250,7 +256,7 @@ namespace ARInterior.EditorTools.Setup
             closeCatalogButton.Label.fontStyle = FontStyles.Bold;
             Anchor((RectTransform)closeCatalogButton.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-8f * Pt, -18f * Pt), new Vector2(76f * Pt, 44f * Pt));
 
-            var hint = CreateText("Hint", sheet, style, "Tap a model, then tap a surface to place it.", 13f * Pt, FontStyles.Normal, TextAlignmentOptions.MidlineLeft, TertiaryLabel);
+            var hint = CreateText("Hint", sheet, style, "Pick a model, aim the circle at a surface and tap +.", 13f * Pt, FontStyles.Normal, TextAlignmentOptions.MidlineLeft, TertiaryLabel);
             Anchor(hint.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -66f * Pt), new Vector2(-64f * Pt, 24f * Pt));
 
             var scrollGo = CreateRect("Scroll View", sheet);
@@ -297,52 +303,6 @@ namespace ARInterior.EditorTools.Setup
             for (var i = 0; i < catalog.Items.Count; i++)
                 cards.Add(CreateCatalogRow(content, style, catalog.Items[i], i == catalog.Items.Count - 1));
 
-            // ---------------------------------------------------------------- start screen (AR only, topmost)
-            // Live camera under a light dimming, one bottom card within thumb reach: what the app does, what this
-            // device can scan with (LiDAR or camera-only fallback) and one primary action.
-            RectTransform startRoot = null;
-            CanvasGroup startGroup = null;
-            HudButton startButton = null;
-            TextMeshProUGUI capabilityLabel = null;
-            if (scanner != null)
-            {
-                startRoot = CreateRect("Start Screen", safeArea);
-                Stretch(startRoot);
-                startGroup = startRoot.gameObject.AddComponent<CanvasGroup>();
-                var startDim = CreateImage("Start Dimming", startRoot, null, new Color(0f, 0f, 0f, 0.35f), true);
-                Stretch(startDim.rectTransform);
-                startDim.rectTransform.offsetMin = new Vector2(-400f, -400f);
-                startDim.rectTransform.offsetMax = new Vector2(400f, 400f);
-
-                var card = CreateRoundedPanel("Start Card", startRoot, style, new Color(1f, 1f, 1f, 0.92f), 32f * Pt, true);
-                Anchor(card, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 16f), new Vector2(-32f, 330f * Pt));
-
-                var caption = CreateText("Start Caption", card, style, "ROOM SCAN", 13f * Pt, FontStyles.Bold, TextAlignmentOptions.TopLeft, SystemBlue);
-                Anchor(caption.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f * Pt), new Vector2(-48f * Pt, 18f * Pt));
-                var startTitle = CreateText("Start Title", card, style, "AR Interior Design", 28f * Pt, FontStyles.Bold, TextAlignmentOptions.TopLeft, Label);
-                Anchor(startTitle.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -46f * Pt), new Vector2(-48f * Pt, 36f * Pt));
-                startTitle.enableAutoSizing = true;
-                startTitle.fontSizeMin = 20f * Pt;
-                startTitle.fontSizeMax = 28f * Pt;
-                var subtitle = CreateText("Start Subtitle", card, style, "Scan your room, then place furniture in it.", 16f * Pt, FontStyles.Normal, TextAlignmentOptions.TopLeft, SecondaryLabel);
-                subtitle.textWrappingMode = TextWrappingModes.Normal;
-                Anchor(subtitle.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -88f * Pt), new Vector2(-48f * Pt, 44f * Pt));
-
-                var capabilityDot = CreateImage("Capability Dot", card, style.Circle, SystemBlue, false);
-                Anchor(capabilityDot.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), new Vector2(24f * Pt, -152f * Pt), new Vector2(8f * Pt, 8f * Pt));
-                capabilityLabel = CreateText("Capability Label", card, style, "Checking this device…", 13f * Pt, FontStyles.Normal, TextAlignmentOptions.MidlineLeft, TertiaryLabel);
-                capabilityLabel.textWrappingMode = TextWrappingModes.Normal;
-                Anchor(capabilityLabel.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(8f * Pt, -134f * Pt), new Vector2(-64f * Pt, 38f * Pt));
-
-                startButton = CreateCapsuleTextButton("Start Scan Button", card, style, "Start Scanning", 17f,
-                    SystemBlue, SystemBlue, Color.white, Color.white, 52f * Pt);
-                Anchor((RectTransform)startButton.transform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 72f * Pt), new Vector2(-48f * Pt, 52f * Pt));
-                // The scene switch lives here in AR: highlighted (filled) when AR is unsupported.
-                switchButton = CreateCapsuleTextButton("Switch Scene Button", card, style, "Try the Demo Room", 15f,
-                    Clear, SystemBlue, SystemBlue, Color.white, 44f * Pt);
-                Anchor((RectTransform)switchButton.transform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 20f * Pt), new Vector2(-48f * Pt, 44f * Pt));
-            }
-
             // ---------------------------------------------------------------- wiring
             SerializedFields.Set(hud, "m_Interaction", interaction);
             SerializedFields.Set(hud, "m_StatusLabel", statusLabel);
@@ -376,15 +336,11 @@ namespace ARInterior.EditorTools.Setup
             SerializedFields.Set(hud, "m_OcclusionMarginButton", marginButton);
             SerializedFields.Set(hud, "m_OcclusionSourceButton", sourceButton);
             SerializedFields.SetString(hud, "m_AlternateSceneName", alternateSceneName);
-            SerializedFields.Set(hud, "m_TitleLabel", title);
+            SerializedFields.Set(hud, "m_AddButton", addButton);
+            SerializedFields.Set(hud, "m_EditBar", toolbar.gameObject);
             if (scanner != null)
             {
                 SerializedFields.Set(hud, "m_Scanner", scanner);
-                SerializedFields.Set(hud, "m_StartScreen", startRoot.gameObject);
-                SerializedFields.Set(hud, "m_StartScreenGroup", startGroup);
-                SerializedFields.Set(hud, "m_StartScanButton", startButton);
-                SerializedFields.Set(hud, "m_StartCapabilityLabel", capabilityLabel);
-                SerializedFields.Set(hud, "m_ScanControlButton", scanControlButton);
                 SerializedFields.Set(hud, "m_ScanPreviewButton", previewButton);
             }
 
@@ -446,69 +402,42 @@ namespace ARInterior.EditorTools.Setup
         }
 
         /// <summary>The large white "+" button (as in Measure / AR Quick Look) with a caption underneath.</summary>
-        static HudButton CreateAddButton(string name, RectTransform parent, Style style)
-        {
-            var rect = CreateRect(name, parent);
-            var circle = CreateImage("Circle", rect, style.Circle, Color.white, true);
-            Anchor(circle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(72f * Pt, 72f * Pt));
-            var button = rect.gameObject.AddComponent<Button>();
-            ConfigureButtonTransition(button, circle);
-            var icon = CreateImage("Icon", circle.rectTransform, style.IconPlus, Label, false);
-            icon.preserveAspect = true;
-            Anchor(icon.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-44f * Pt, -44f * Pt));
-            var caption = CreateText("Label", rect, style, "Add", 12f * Pt, FontStyles.Bold, TextAlignmentOptions.Center, Color.white);
-            Anchor(caption.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, 20f * Pt));
-
-            // The glyph keeps its own dark colour; HudButton tints only the caption (white over the camera).
-            var hudButton = rect.gameObject.AddComponent<HudButton>();
-            hudButton.Configure(button, circle, null, caption, Color.white, Color.white, Color.white, Color.white);
-            return hudButton;
-        }
-
-        /// <summary>Edit-menu segment: icon above a short label, light grey lens when active.</summary>
-        static HudButton CreateMenuButton(string name, RectTransform parent, Style style, string label, Sprite icon)
+        /// <summary>Edit-bar segment: small icon above a short label; white lens with a dark glyph when active.</summary>
+        static HudButton CreateMenuButton(string name, RectTransform parent, Style style, string label, Sprite icon, Color content)
         {
             var rect = CreateRect(name, parent);
             var background = rect.gameObject.AddComponent<Image>();
-            SetCapsule(background, style, 42f * Pt);
+            SetCapsule(background, style, 40f * Pt);
             background.raycastTarget = true;
             var button = rect.gameObject.AddComponent<Button>();
             ConfigureButtonTransition(button, background);
 
-            var iconImage = CreateImage("Icon", rect, icon, Label, false);
+            var iconImage = CreateImage("Icon", rect, icon, content, false);
             iconImage.preserveAspect = true;
-            Anchor(iconImage.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0f), new Vector2(0f, 1f * Pt), new Vector2(18f * Pt, 18f * Pt));
-            var text = CreateText("Label", rect, style, label, 11f * Pt, FontStyles.Bold, TextAlignmentOptions.Top, Label);
-            Anchor(text.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(0f, 0f));
+            Anchor(iconImage.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0f), new Vector2(0f, 0f), new Vector2(16f * Pt, 16f * Pt));
+            var text = CreateText("Label", rect, style, label, 10f * Pt, FontStyles.Bold, TextAlignmentOptions.Top, content);
+            Anchor(text.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -1f * Pt), new Vector2(0f, 0f));
 
             var hudButton = rect.gameObject.AddComponent<HudButton>();
-            hudButton.Configure(button, background, iconImage, text, Clear, MenuSelected, Label, SystemBlue);
+            hudButton.Configure(button, background, iconImage, text, Clear, HudOn, content, HudGlyphOn);
             return hudButton;
         }
 
-        static HudButton CreateCapsuleIconButton(string name, RectTransform parent, Style style, string label, Sprite icon,
-            Color idle, Color active, Color idleContent, Color activeContent, float height)
+        /// <summary>Round icon button (Measure-style): filled circle with a centred glyph, no caption.</summary>
+        static HudButton CreateCircleIconButton(string name, RectTransform parent, Style style, Sprite icon, float iconPt,
+            Color idle, Color active, Color idleContent, Color activeContent, float size)
         {
             var rect = CreateRect(name, parent);
             var background = rect.gameObject.AddComponent<Image>();
-            SetCapsule(background, style, height);
+            background.sprite = style.Circle;
             background.raycastTarget = true;
             var button = rect.gameObject.AddComponent<Button>();
             ConfigureButtonTransition(button, background);
-
             var iconImage = CreateImage("Icon", rect, icon, idleContent, false);
             iconImage.preserveAspect = true;
-            Anchor(iconImage.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f * Pt, 0f), new Vector2(20f * Pt, 20f * Pt));
-            var text = CreateText("Label", rect, style, label, 17f * Pt, FontStyles.Bold, TextAlignmentOptions.MidlineLeft, idleContent);
-            // Label between the icon (16–38 pt) and a 12 pt right inset; auto-size down so it never truncates.
-            Anchor(text.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(15f * Pt, 0f), new Vector2(-54f * Pt, 0f));
-            text.fontSize = 15f * Pt;
-            text.enableAutoSizing = true;
-            text.fontSizeMin = 11f * Pt;
-            text.fontSizeMax = 15f * Pt;
-
+            Anchor(iconImage.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(iconPt * Pt, iconPt * Pt));
             var hudButton = rect.gameObject.AddComponent<HudButton>();
-            hudButton.Configure(button, background, iconImage, text, idle, active, idleContent, activeContent);
+            hudButton.Configure(button, background, iconImage, null, idle, active, idleContent, activeContent);
             return hudButton;
         }
 
@@ -550,11 +479,11 @@ namespace ARInterior.EditorTools.Setup
         /// <summary>A glass capsule that hosts one segmented control (label + segments) for the active tool.</summary>
         static RectTransform CreateOptionsRow(string name, RectTransform parent, Style style)
         {
-            var row = CreateCapsulePanel(name, parent, style, Glass, 44f * Pt, true);
-            Anchor(row, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, 44f * Pt));
+            var row = CreateCapsulePanel(name, parent, style, HudFill, 36f * Pt, true);
+            Anchor(row, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, 36f * Pt));
             var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            var inset = Mathf.RoundToInt(5f * Pt);
-            layout.padding = new RectOffset(Mathf.RoundToInt(16f * Pt), inset, inset, inset);
+            var inset = Mathf.RoundToInt(4f * Pt);
+            layout.padding = new RectOffset(Mathf.RoundToInt(14f * Pt), inset, inset, inset);
             layout.spacing = 2f * Pt;
             layout.childAlignment = TextAnchor.MiddleCenter;
             layout.childControlWidth = true;
@@ -567,7 +496,7 @@ namespace ARInterior.EditorTools.Setup
 
         static TextMeshProUGUI AddRowLabel(RectTransform row, Style style, string text, float width)
         {
-            var label = CreateText("Label", row, style, text, 15f * Pt, FontStyles.Bold, TextAlignmentOptions.MidlineLeft, Label);
+            var label = CreateText("Label", row, style, text, 12f * Pt, FontStyles.Bold, TextAlignmentOptions.MidlineLeft, HudSecondary);
             var element = label.gameObject.AddComponent<LayoutElement>();
             element.preferredWidth = width;
             return label;
@@ -576,10 +505,10 @@ namespace ARInterior.EditorTools.Setup
         /// <summary>Segment of an iOS segmented control: grey track when idle, white "thumb" when selected.</summary>
         static HudButton CreateSegment(string name, RectTransform row, Style style, string label, float width)
         {
-            var segment = CreateCapsuleTextButton(name, row, style, label, 13f, SegmentTrack, Color.white, Label, SystemBlue, 34f * Pt);
+            var segment = CreateCapsuleTextButton(name, row, style, label, 12f, HudTrack, HudOn, HudGlyph, HudGlyphOn, 28f * Pt);
             var element = segment.gameObject.AddComponent<LayoutElement>();
             element.preferredWidth = width;
-            element.preferredHeight = 34f * Pt;
+            element.preferredHeight = 28f * Pt;
             return segment;
         }
 

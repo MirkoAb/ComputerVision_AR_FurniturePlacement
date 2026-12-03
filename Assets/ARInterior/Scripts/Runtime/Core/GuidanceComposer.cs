@@ -22,8 +22,8 @@ namespace ARInterior.Core
 
             if (!string.IsNullOrEmpty(armedItemName))
                 return status.State == ExperienceState.Demo
-                    ? $"Tap the floor to place the {armedItemName}"
-                    : $"Aim at the floor or a table and tap to place the {armedItemName}";
+                    ? $"Tap + or the floor to place the {armedItemName}"
+                    : $"Aim the circle at a surface and tap + to place the {armedItemName}";
 
             if (placedCount == 0)
                 return "Tap + to open the furniture catalogue";

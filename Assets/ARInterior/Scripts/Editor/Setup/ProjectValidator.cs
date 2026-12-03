@@ -30,8 +30,7 @@ namespace ARInterior.EditorTools.Setup
         // Scan references are AR-only (null in the demo scene); the AR checks below require them explicitly.
         static readonly HashSet<string> OptionalReferences = new HashSet<string>
         {
-            "m_EventSystem", "m_Icon", "m_Scanner", "m_StartScreen", "m_StartScreenGroup", "m_StartScanButton",
-            "m_StartCapabilityLabel", "m_ScanControlButton", "m_ScanPreviewButton"
+            "m_EventSystem", "m_Icon", "m_Scanner", "m_ScanPreviewButton"
         };
 
         [MenuItem("AR Interior/3. Validate Project", priority = 2)]
@@ -354,7 +353,7 @@ namespace ARInterior.EditorTools.Setup
                     if (meshManager.GetComponentInParent<Unity.XR.CoreUtils.XROrigin>(true) == null)
                         problems.Add($"{name}: ARMeshManager must be a child of the XR Origin");
                     if (meshManager.enabled)
-                        problems.Add($"{name}: ARMeshManager must start disabled (LiDARSceneScanner enables it when the scan starts)");
+                        problems.Add($"{name}: ARMeshManager must start disabled (LiDARSceneScanner enables it automatically once a meshing subsystem exists)");
                     var chunk = meshManager.meshPrefab;
                     if (chunk == null)
                         problems.Add($"{name}: ARMeshManager has no mesh prefab");
@@ -383,8 +382,7 @@ namespace ARInterior.EditorTools.Setup
                 if (arHud != null)
                 {
                     var serializedArHud = new SerializedObject(arHud);
-                    foreach (var field in new[] { "m_Scanner", "m_StartScreen", "m_StartScreenGroup", "m_StartScanButton",
-                                                  "m_StartCapabilityLabel", "m_ScanControlButton", "m_ScanPreviewButton" })
+                    foreach (var field in new[] { "m_Scanner", "m_ScanPreviewButton" })
                     {
                         if (serializedArHud.FindProperty(field).objectReferenceValue == null)
                             problems.Add($"{name}: ARInteriorHUD.{field} must be assigned in the AR scene");

@@ -76,8 +76,8 @@ namespace ARInterior.EditorTools.Setup
             var anchorManager = originGo.GetComponent<ARAnchorManager>();
 
             // LiDAR Scene Reconstruction. The manager must be a child of the XR Origin (add the component only after
-            // parenting: its OnValidate rejects other hierarchies). It stays disabled until the user starts the scan;
-            // LiDARSceneScanner enables it only when a meshing subsystem exists. ARKit ignores the bounding volume
+            // parenting: its OnValidate rejects other hierarchies). It is saved disabled; LiDARSceneScanner enables it
+            // automatically as soon as the AR session provides a meshing subsystem, and keeps it running. ARKit ignores the bounding volume
             // (scale 10 is AR Foundation's default). Collider data is all the app needs, so no normals/UVs/colours.
             var meshingGo = new GameObject("Scene Reconstruction (LiDAR)");
             meshingGo.transform.SetParent(originGo.transform, false);

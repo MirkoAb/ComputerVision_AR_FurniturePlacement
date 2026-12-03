@@ -124,7 +124,8 @@ namespace ARInterior.EditorTools.Setup
             var gizmoMaterial = MaterialLibrary.BuildUnlitColorMaterial(SetupPaths.GizmoMaterial, Color.white, CompareFunction.Always);
             // The grid material is no longer drawn on planes; it is the developer preview of the hidden LiDAR mesh.
             var scanPreview = MaterialLibrary.BuildPlaneGridMaterial();
-            var reticleMaterial = MaterialLibrary.BuildUnlitColorMaterial(SetupPaths.ReticleMaterial, new Color(1f, 1f, 1f, 0.9f), CompareFunction.LessEqual);
+            // Centre circle: drawn over the camera image and depth occlusion (ZTest Always), colour set per state.
+            var reticleMaterial = MaterialLibrary.BuildUnlitColorMaterial(SetupPaths.ReticleMaterial, Color.white, CompareFunction.Always);
 
             Log("Furniture models, thumbnails, prefabs and catalogue");
             var catalog = FurnitureAssetBuilder.BuildAll(materials);
@@ -160,7 +161,8 @@ namespace ARInterior.EditorTools.Setup
                     IconRotate = sprites.Icons[UIAssets.IconRotate],
                     IconScale = sprites.Icons[UIAssets.IconScale],
                     IconDelete = sprites.Icons[UIAssets.IconDelete],
-                    IconPlus = sprites.Icons[UIAssets.IconPlus]
+                    IconPlus = sprites.Icons[UIAssets.IconPlus],
+                    IconCatalog = sprites.Icons[UIAssets.IconCatalog]
                 }
             };
 

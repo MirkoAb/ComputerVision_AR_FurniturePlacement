@@ -9,17 +9,18 @@ using UnityEngine.XR.Management;
 namespace ARInterior.AR
 {
     /// <summary>
-    /// Room scan with ARKit Scene Reconstruction (LiDAR) through AR Foundation's <see cref="ARMeshManager"/>, with a
-    /// fallback to plane detection on devices without a meshing subsystem (non-LiDAR iPhones, Android/ARCore).
+    /// Continuous room scan with ARKit Scene Reconstruction (LiDAR) through AR Foundation's <see cref="ARMeshManager"/>,
+    /// with plane detection as the fallback on devices without a meshing subsystem (non-LiDAR iPhones, ARCore).
     ///
-    /// Geometry and visualisation are separate: the mesh prefab carries a MeshFilter and a MeshCollider (on the
-    /// ScanMesh layer, used for raycasts) and a MeshRenderer that is disabled. Hiding the mesh therefore never stops
-    /// geometry generation; a developer preview can be switched on from the diagnostics panel.
+    /// Lifecycle: the scan starts by itself with the AR session. As soon as the active XR loader provides an
+    /// <see cref="XRMeshSubsystem"/>, the ARMeshManager is enabled and stays enabled for the whole session — menus,
+    /// sheets, selection and tool changes never touch it. Tracking loss and app pauses only change the reported
+    /// phase: ARKit pauses/relocalizes the session itself and existing mesh chunks (and their colliders) are kept.
+    /// Meshing is switched off only when the device turns out not to deliver meshes, or when this component is
+    /// disabled/destroyed (ARMeshManager then stops its subsystem).
     ///
-    /// The ARMeshManager stays disabled until the user starts the scan, runs while scanning/processing and is
-    /// disabled again when the scan completes: existing meshes and their colliders are kept (frozen), which ends
-    /// the continuous meshing cost during long sessions. "Resume" restarts meshing and ARKit continues refining
-    /// the same chunks.
+    /// Geometry and visualisation are separate: mesh chunks carry a MeshFilter and a MeshCollider (ScanMesh layer,
+    /// used for raycasts) and a disabled MeshRenderer, switched on only by the diagnostics preview.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class LiDARSceneScanner : SceneScanProvider
@@ -27,22 +28,19 @@ namespace ARInterior.AR
         [SerializeField] ARMeshManager m_MeshManager;
         [SerializeField] ARPlaneManager m_PlaneManager;
         [SerializeField] AROcclusionManager m_OcclusionManager;
-        [Tooltip("Processing ends after the geometry has not changed for this long (seconds).")]
-        [SerializeField, Range(0.2f, 3f)] float m_QuietTime = ScanStateMachine.DefaultQuietTime;
-        [Tooltip("Processing ends after this long at the latest (seconds); ARKit refines meshes while the phone moves.")]
-        [SerializeField, Range(1f, 10f)] float m_MaxProcessingTime = ScanStateMachine.DefaultMaxProcessingTime;
         [Tooltip("Without any mesh after this much tracking time (seconds) the device is treated as non-LiDAR.")]
         [SerializeField, Range(2f, 20f)] float m_FirstMeshTimeout = 6f;
         [SerializeField, Range(0.05f, 1f)] float m_PollInterval = 0.1f;
-        [SerializeField] bool m_KeepScreenAwakeWhileScanning = true;
+        [SerializeField] bool m_KeepScreenAwake = true;
 
-        ScanStateMachine m_Machine;
+        readonly ScanStateMachine m_Machine = new ScanStateMachine();
         ScanCapability m_Capability = ScanCapability.Checking;
-        ScanPhase m_PublishedPhase = ScanPhase.Idle;
-        ScanCapability m_PublishedCapability = ScanCapability.Checking;
+        ScanPhase m_PublishedPhase;
+        ScanCapability m_PublishedCapability;
         bool m_HasPublished;
+        bool m_AppPaused;
         float m_NextPoll;
-        float m_LastGeometryChange;
+        float m_LastGeometryChange = -1f;
         float m_TrackingSince = -1f;
         float m_FirstMeshTime = -1f;
         bool m_PreviewVisible;
@@ -52,10 +50,9 @@ namespace ARInterior.AR
         float m_WindowStart;
         float m_ChangesPerSecond;
 
-        public override ScanPhase Phase => m_Machine != null ? m_Machine.Phase : ScanPhase.Idle;
+        public override ScanPhase Phase => m_Machine.Phase;
         public override ScanCapability Capability => m_Capability;
         public ARMeshManager MeshManager => m_MeshManager;
-        public bool HasStarted => m_Machine != null && m_Machine.HasStarted;
         public bool IsMeshing => m_MeshManager != null && m_MeshManager.isActiveAndEnabled &&
                                  m_MeshManager.subsystem != null && m_MeshManager.subsystem.running;
         public bool HasReceivedGeometry => m_FirstMeshTime >= 0f;
@@ -71,7 +68,6 @@ namespace ARInterior.AR
 
         void Awake()
         {
-            m_Machine = new ScanStateMachine(m_QuietTime, m_MaxProcessingTime);
             if (m_MeshManager == null || m_PlaneManager == null)
                 Debug.LogError($"{nameof(LiDARSceneScanner)} on '{name}' needs an ARMeshManager and an ARPlaneManager.", this);
         }
@@ -97,6 +93,16 @@ namespace ARInterior.AR
             SetKeepAwake(false);
         }
 
+        // Background/foreground: ARKit pauses the session on its own and relocalizes on return. Nothing is destroyed
+        // here; the phase reads Paused, then TrackingLost until tracking is back, then Scanning.
+        void OnApplicationPause(bool paused)
+        {
+            m_AppPaused = paused;
+            if (paused)
+                Debug.Log($"[ARInterior] App paused: keeping {MeshCount} mesh chunks.", this);
+            Poll();
+        }
+
         void Update()
         {
             var now = Time.unscaledTime;
@@ -111,35 +117,6 @@ namespace ARInterior.AR
                 return;
             m_NextPoll = now + m_PollInterval;
             Poll();
-        }
-
-        // ------------------------------------------------------------------ commands
-
-        public override void BeginScan()
-        {
-            if (m_Machine == null || m_Machine.HasStarted)
-                return;
-            m_Machine.Begin();
-            Debug.Log($"[ARInterior] Scan started ({m_Capability}).", this);
-            Poll();
-        }
-
-        public override bool FinishScan()
-        {
-            if (m_Machine == null || !m_Machine.RequestFinish(Time.unscaledTime))
-                return false;
-            Debug.Log($"[ARInterior] Scan finishing: {MeshCount} mesh chunks, {CountTriangles()} triangles.", this);
-            Poll();
-            return true;
-        }
-
-        public override bool ResumeScan()
-        {
-            if (m_Machine == null || !m_Machine.Resume())
-                return false;
-            Debug.Log("[ARInterior] Scan resumed.", this);
-            Poll();
-            return true;
         }
 
         public override bool TryToggleGeometryPreview(out bool visible)
@@ -160,24 +137,19 @@ namespace ARInterior.AR
 
         void Poll()
         {
-            if (m_Machine == null)
-                return;
             var now = Time.unscaledTime;
             var tracking = ReadTracking();
-            if (tracking == ScanTracking.Tracking)
+            if (tracking == ScanTracking.Tracking && !m_AppPaused)
             {
                 if (m_TrackingSince < 0f)
                     m_TrackingSince = now;
             }
-            else if (tracking != ScanTracking.Lost)
-            {
-                m_TrackingSince = -1f;
-            }
 
-            UpdateCapability(now);
-            m_Machine.Update(new ScanInputs(tracking, now, m_LastGeometryChange));
-            ApplyMeshing();
-            SetKeepAwake(m_KeepScreenAwakeWhileScanning && m_Machine.HasStarted && Phase != ScanPhase.Unavailable);
+            var meshSubsystem = HasMeshSubsystem();
+            UpdateCapability(now, meshSubsystem);
+            m_Machine.Update(new ScanInputs(tracking, m_AppPaused));
+            ApplyMeshing(meshSubsystem);
+            SetKeepAwake(m_KeepScreenAwake && Phase != ScanPhase.Unavailable && !m_AppPaused);
             PublishIfChanged();
         }
 
@@ -203,7 +175,7 @@ namespace ARInterior.AR
         /// subsystem that delivers nothing within <see cref="m_FirstMeshTimeout"/> seconds of tracking falls back
         /// to plane detection.
         /// </summary>
-        void UpdateCapability(float now)
+        void UpdateCapability(float now, bool meshSubsystem)
         {
             var state = ARSession.state;
             if (state == ARSessionState.Unsupported)
@@ -221,18 +193,18 @@ namespace ARInterior.AR
                 return;
             }
 
-            if (!HasMeshSubsystem())
+            if (!meshSubsystem)
             {
                 m_Capability = ScanCapability.PlanesOnly;
                 return;
             }
 
             var depth = SceneDepthSupport();
-            if (depth == Supported.Unsupported)
+            if (depth == Supported.Supported)
+                m_Capability = ScanCapability.LiDAR; // scene depth on ARKit = LiDAR sensor present
+            else if (depth == Supported.Unsupported)
                 m_Capability = ScanCapability.PlanesOnly;
-            else if (depth == Supported.Supported)
-                m_Capability = ScanCapability.LiDAR;
-            else if (m_Machine.HasStarted && m_TrackingSince >= 0f && now - m_TrackingSince > m_FirstMeshTimeout)
+            else if (m_TrackingSince >= 0f && now - m_TrackingSince > m_FirstMeshTimeout)
                 m_Capability = ScanCapability.PlanesOnly;
             else
                 m_Capability = ScanCapability.Checking;
@@ -254,20 +226,20 @@ namespace ARInterior.AR
             return descriptor == null ? Supported.Unknown : descriptor.environmentDepthImageSupported;
         }
 
-        /// <summary>Meshing runs while a scan collects data (also while tracking is temporarily lost).</summary>
-        void ApplyMeshing()
+        /// <summary>
+        /// Meshing follows the device, not the UI: on whenever a meshing subsystem exists and the device is (or may
+        /// be) LiDAR-capable — also while tracking is lost or the app is paused.
+        /// </summary>
+        void ApplyMeshing(bool meshSubsystem)
         {
             if (m_MeshManager == null)
                 return;
-            var collecting = m_Machine.UnderlyingPhase == ScanPhase.Initializing ||
-                             m_Machine.UnderlyingPhase == ScanPhase.Scanning ||
-                             m_Machine.UnderlyingPhase == ScanPhase.Processing;
             var capable = m_Capability == ScanCapability.LiDAR || m_Capability == ScanCapability.Checking;
-            var wanted = collecting && capable && Phase != ScanPhase.Unavailable;
+            var wanted = meshSubsystem && capable && Phase != ScanPhase.Unavailable;
             if (m_MeshManager.enabled == wanted)
                 return;
             m_MeshManager.enabled = wanted;
-            Debug.Log($"[ARInterior] Scene reconstruction {(wanted ? "started" : "paused")} " +
+            Debug.Log($"[ARInterior] Scene reconstruction {(wanted ? "running" : "off")} " +
                       $"(phase {Phase}, {m_Capability}, {MeshCount} chunks).", this);
         }
 
@@ -283,8 +255,8 @@ namespace ARInterior.AR
         {
             if (m_HasPublished && m_PublishedPhase == Phase && m_PublishedCapability == m_Capability)
                 return;
-            if (m_HasPublished && m_PublishedPhase != Phase)
-                Debug.Log($"[ARInterior] Scan phase: {m_PublishedPhase} -> {Phase} ({m_Capability})", this);
+            if (m_HasPublished)
+                Debug.Log($"[ARInterior] Scan: {m_PublishedPhase}/{m_PublishedCapability} -> {Phase}/{m_Capability}", this);
             m_HasPublished = true;
             m_PublishedPhase = Phase;
             m_PublishedCapability = m_Capability;
@@ -295,13 +267,13 @@ namespace ARInterior.AR
 
         void OnMeshesChanged(ARMeshInfosChangedEventArgs args)
         {
-            var now = Time.unscaledTime;
             var added = args.added.Count;
             var updated = args.updated.Count;
             var removed = args.removed.Count;
             if (added + updated + removed == 0)
                 return;
 
+            var now = Time.unscaledTime;
             m_LastGeometryChange = now;
             m_MeshesAdded += added;
             m_MeshesUpdated += updated;
@@ -358,7 +330,7 @@ namespace ARInterior.AR
             builder.Append("Chunks ").Append(MeshCount).Append(" · ").Append((CountTriangles() / 1000f).ToString("0.0"))
                 .Append("k tris · +").Append(m_MeshesAdded).Append(" ~").Append(m_MeshesUpdated).Append(" −").Append(m_MeshesRemoved)
                 .Append(" · ").Append(m_ChangesPerSecond.ToString("0.0")).Append("/s");
-            if (m_LastGeometryChange > 0f)
+            if (m_LastGeometryChange >= 0f)
                 builder.Append(" · last ").Append((Time.unscaledTime - m_LastGeometryChange).ToString("0.0")).Append(" s ago");
             builder.Append(m_PreviewVisible ? " · preview on" : string.Empty).Append('\n');
         }

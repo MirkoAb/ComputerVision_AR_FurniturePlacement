@@ -81,6 +81,8 @@ namespace ARInterior.Interaction
         public TransformController Transformer => m_Transformer;
         public ExperienceStatusProvider StatusProvider => m_StatusProvider;
         public SurfaceProvider Surfaces => m_SurfaceProvider;
+        public LayerMask FurnitureMask => m_FurnitureMask;
+        public float MaxPickDistance => m_MaxPickDistance;
         public AxisGizmo MoveGizmo => m_MoveGizmo;
 
         /// <summary>Short feedback message (e.g. "No surface there"), or null once it has expired.</summary>

@@ -5,8 +5,8 @@ using UnityEngine;
 namespace ARInterior.Core
 {
     /// <summary>
-    /// Room-scan lifecycle shown by the HUD (start screen, status indicator, finish/resume button). The AR scene uses
-    /// the LiDAR scene-reconstruction scanner; the demo scene has no scanner.
+    /// Continuous room scan, reported to the HUD (status capsule, diagnostics). Scanning starts with the AR session
+    /// and has no user commands. The AR scene uses the LiDAR scene-reconstruction scanner; the demo scene has none.
     /// </summary>
     public abstract class SceneScanProvider : MonoBehaviour
     {
@@ -15,10 +15,6 @@ namespace ARInterior.Core
 
         public abstract ScanPhase Phase { get; }
         public abstract ScanCapability Capability { get; }
-
-        public abstract void BeginScan();
-        public abstract bool FinishScan();
-        public abstract bool ResumeScan();
 
         /// <summary>Developer preview of the hidden scan geometry (diagnostics only). False when unsupported.</summary>
         public virtual bool TryToggleGeometryPreview(out bool visible)

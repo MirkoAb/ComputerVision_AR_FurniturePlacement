@@ -3,15 +3,25 @@
 Date: 2026-10-23 · Unity 6000.6.5f1 (batch mode, macOS arm64, Metal) · active build target Android.
 Statuses: **PASSED** = executed and passed, **FAILED** = executed and failed, **NOT RUN** = could not be executed.
 
+## 1.5.0 — continuous scanning, Measure-style HUD (2026-12-04)
+
+| Check | Status | Notes |
+|---|---|---|
+| Unity compilation, setup, validator | NOT RUN | run `Builds/ci/run_full_ios.command` |
+| EditMode (`ScanStateMachineTests` rewritten: 9) | NOT RUN | |
+| PlayMode (`ScanningTests`: 4; UI-priority test now taps Select) | NOT RUN | |
+| Screenshots (opt-in, `-captureScreenshots`) | NOT RUN | |
+| iPhone with / without LiDAR | NOT RUN | `IPHONE_TEST_CHECKLIST.md` |
+
 ## 1.4.0 — LiDAR scan, hidden scan visuals, start screen, app icon
 
 | Check | Status | Notes |
 |---|---|---|
 | Unity compilation (2026-12-03, `run_full_ios.command`) | PASSED | setup exit 0 |
 | Setup wizard + `ProjectValidator` (new LiDAR/icon/iOS checks) | PASSED | validate exit 0 |
-| EditMode (126 incl. 11 `ScanStateMachineTests`) | FAILED → fixed | 125/126; `TrackingLoss_IsAnOverlay_AndKeepsProgress`: Finish was accepted during tracking loss. Fixed in `ScanStateMachine.RequestFinish`; re-run pending |
+| EditMode (126 incl. 11 `ScanStateMachineTests`) | PASSED | first run 125/126 (Finish accepted during tracking loss), fixed; second run exit 0 |
 | PlayMode (31 incl. 3 `ScanningTests`) | PASSED | 29 passed, 2 opt-in skipped |
-| Xcode project build | NOT RUN | |
+| Xcode project build | PASSED | 2026-12-03 23:36, second run: all steps exit 0 |
 | iPhone with LiDAR / without LiDAR | NOT RUN | `IPHONE_TEST_CHECKLIST.md` |
 | App icon artwork rendered at 1024…29 px | PASSED | preview `Documentation/Images/AppIcon_preview.png` (image check only, not on an iPhone home screen) |
 
