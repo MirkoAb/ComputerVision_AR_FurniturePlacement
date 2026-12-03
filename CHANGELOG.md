@@ -43,6 +43,11 @@
   ARCore did not. The virtual camera was 1.12 m above the real one. `SceneBuilder` now sets the offset to 0
   (handheld AR); validator + PlayMode test enforce it; diagnostics show "Camera offset".
 
+- **iOS-style HUD looked "oval"/blobby, labels cut ("Selec", "Delet")**: the 9-slice multipliers assumed 256 sprite
+  PPU, but the UI sprites are imported at 100 PPU, so corner borders were 2.56× too large, overlapped and Unity
+  squashed them. Capsules now get border = height/2, rounded panels radius-exact; Select/Delete capsules are wider
+  with an auto-sizing 15 pt label.
+
 ### Changed
 - Version 1.3.0, Android version code / iOS build number 4.
 - "Margin" button reports that the margin is Android-only (the margin shader is a copy of ARCore's background).

@@ -145,11 +145,11 @@ namespace ARInterior.EditorTools.Setup
 
             var selectTool = CreateCapsuleIconButton("Select Tool", bottomRow, style, "Select", style.IconSelect,
                 Glass, SystemBlue, Label, Color.white, 52f * Pt);
-            Anchor((RectTransform)selectTool.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -10f * Pt), new Vector2(112f * Pt, 52f * Pt));
+            Anchor((RectTransform)selectTool.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -10f * Pt), new Vector2(124f * Pt, 52f * Pt));
 
             var deleteTool = CreateCapsuleIconButton("Delete Tool", bottomRow, style, "Delete", style.IconDelete,
                 Glass, Glass, SystemRed, SystemRed, 52f * Pt);
-            Anchor((RectTransform)deleteTool.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(0f, -10f * Pt), new Vector2(112f * Pt, 52f * Pt));
+            Anchor((RectTransform)deleteTool.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(0f, -10f * Pt), new Vector2(124f * Pt, 52f * Pt));
 
             var openCatalogButton = CreateAddButton("Open Catalogue Button", bottomRow, style);
             Anchor((RectTransform)openCatalogButton.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(84f * Pt, 96f * Pt));
@@ -416,9 +416,14 @@ namespace ARInterior.EditorTools.Setup
 
             var iconImage = CreateImage("Icon", rect, icon, idleContent, false);
             iconImage.preserveAspect = true;
-            Anchor(iconImage.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(18f * Pt, 0f), new Vector2(22f * Pt, 22f * Pt));
+            Anchor(iconImage.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f * Pt, 0f), new Vector2(20f * Pt, 20f * Pt));
             var text = CreateText("Label", rect, style, label, 17f * Pt, FontStyles.Bold, TextAlignmentOptions.MidlineLeft, idleContent);
-            Anchor(text.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(23f * Pt, 0f), new Vector2(-62f * Pt, 0f));
+            // Label between the icon (16–38 pt) and a 12 pt right inset; auto-size down so it never truncates.
+            Anchor(text.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(15f * Pt, 0f), new Vector2(-54f * Pt, 0f));
+            text.fontSize = 15f * Pt;
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 11f * Pt;
+            text.fontSizeMax = 15f * Pt;
 
             var hudButton = rect.gameObject.AddComponent<HudButton>();
             hudButton.Configure(button, background, iconImage, text, idle, active, idleContent, activeContent);
@@ -523,11 +528,14 @@ namespace ARInterior.EditorTools.Setup
         {
             image.sprite = style.Capsule;
             image.type = Image.Type.Sliced;
-            image.pixelsPerUnitMultiplier = UIAssets.CapsuleBorder * 100f / (256f * Mathf.Max(1f, height * 0.5f));
+            // Sliced border size on the canvas = spriteBorder / (spritePPU × multiplier) × canvasReferencePPU. Sprites are
+            // imported at 100 PPU and the canvas reference is 100, so the 48 px border must become height / 2.
+            // (The previous formula assumed 256 PPU: borders were 2.56× too large, overlapped and turned pills into ovals.)
+            image.pixelsPerUnitMultiplier = UIAssets.CapsuleBorder / Mathf.Max(1f, height * 0.5f);
         }
 
         /// <summary>Rounded-panel sprite (30 px corner radius, 256 PPU) scaled to the requested canvas radius.</summary>
-        static float RoundedMultiplier(float radius) => UIAssets.RoundedRadius * 100f / (256f * Mathf.Max(1f, radius));
+        static float RoundedMultiplier(float radius) => UIAssets.RoundedRadius / Mathf.Max(1f, radius);
 
         static Image CreateImage(string name, Transform parent, Sprite sprite, Color color, bool raycastTarget)
         {
