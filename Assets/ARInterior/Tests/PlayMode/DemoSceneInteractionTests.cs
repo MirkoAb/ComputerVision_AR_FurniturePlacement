@@ -487,12 +487,14 @@ namespace ARInterior.Tests
             Assert.AreEqual(InteractionMode.Select, m_Interaction.Mode, "Tapping the active tool again returns to selection");
 
             // Aim at the ceiling so picking a model cannot place it at the centre circle: it stays armed.
+            var cameraRotation = m_Camera.transform.rotation;
             m_Camera.transform.rotation = Quaternion.Euler(-70f, 0f, 0f);
             Find("Card Bookshelf").onClick.Invoke();
             Assert.AreEqual("bookshelf", m_Placement.ArmedItem.Id);
             Assert.AreEqual(0, m_Placement.PlacedCount);
             Find("Card Bookshelf").onClick.Invoke();
             Assert.IsFalse(m_Placement.IsArmed, "Tapping the armed card again cancels placement");
+            m_Camera.transform.rotation = cameraRotation;
 
             var shelf = PlaceAt("bookshelf", new Vector3(-1f, 0f, -2f));
             Assert.IsTrue(Find("Delete Tool").interactable);
