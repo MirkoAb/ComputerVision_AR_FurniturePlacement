@@ -209,6 +209,18 @@ namespace ARInterior.EditorTools.Setup
             return material;
         }
 
+        /// <summary>ARKit (iOS) camera background: LiDAR depth with the same margin, combined with the people mask.</summary>
+        public static Material BuildARKitBackgroundMaterial()
+        {
+            var material = AssetUtility.LoadOrCreateMaterial(SetupPaths.ARKitBackgroundMaterial, RequireShader(SetupPaths.ARKitBackgroundShader));
+            // URP variant of the ARKit background (AR Foundation also sets it at runtime; enabled here as a safe default).
+            material.EnableKeyword("ARKIT_BACKGROUND_URP");
+            material.SetFloat("_OcclusionMargin", 0.05f);
+            material.SetFloat("_OcclusionMarginRelative", 0.08f);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
         static Shader RequireShader(string name)
         {
             var shader = Shader.Find(name);

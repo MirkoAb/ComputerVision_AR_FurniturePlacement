@@ -85,9 +85,9 @@
 ## iOS (1.3.0)
 
 33. Not built or tested on an iPhone yet (needs iOS Build Support, Xcode 26+, a device).
-34. AR Foundation's ARKit background applies one occlusion source at a time: LiDAR depth **or** People segmentation.
-    Combining them (People mask for hands + LiDAR for objects) needs a custom ARKit background shader.
-35. The occlusion margin is Android-only; on iOS the stock ARKit background is used.
+34. Source "Depth" on iPhone combines LiDAR (with margin) and the people mask; "People" uses only the people mask
+    (other real objects then do not occlude).
+35. Both background shaders (ARCore, ARKit) are copies of the package shaders; re-copy them on package upgrades.
 36. Free Apple ID signing: the installed app stops launching after 7 days and must be re-installed from Xcode.
 
 ## Unresolved defects

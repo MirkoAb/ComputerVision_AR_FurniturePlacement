@@ -20,6 +20,12 @@
   project, so no ARKit subsystems existed on the device. `PlatformSetup` now sets the define; the validator requires it;
   `IOSBuilder` fails if the native ARKit library is missing from the Xcode project.
 
+- **iPhone: plane grid shown in stripes / floor looked "vertical"** (device run 2, 2026-12-03). With LiDAR depth and
+  the stock ARKit background (no margin) the measured floor z-fought with the plane grid and the base of furniture.
+  New `ARInterior/ARKitBackgroundOcclusionMargin` (copy of ARKit's background shader): LiDAR depth + 5 cm + 8 % margin,
+  and in the Depth source the ARKit **people mask is combined** with LiDAR (hands use person depth without margin,
+  sharp edges). Assigned at runtime on iOS by `ARSessionStatusProvider`; "Margin" toggle now works on iPhone too.
+
 ### Changed
 - Version 1.3.0, Android version code / iOS build number 4.
 - "Margin" button reports that the margin is Android-only (the margin shader is a copy of ARCore's background).

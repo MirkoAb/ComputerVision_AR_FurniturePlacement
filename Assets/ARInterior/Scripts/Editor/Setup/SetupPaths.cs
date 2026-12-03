@@ -43,6 +43,8 @@ namespace ARInterior.EditorTools.Setup
         public const string PlaneGridShader = "ARInterior/PlaneGrid";
         public const string ARBackgroundShader = "ARInterior/ARCoreBackgroundOcclusionMargin";
         public const string ARBackgroundMaterial = Materials + "/ARCoreBackgroundOcclusionMargin.mat";
+        public const string ARKitBackgroundShader = "ARInterior/ARKitBackgroundOcclusionMargin";
+        public const string ARKitBackgroundMaterial = Materials + "/ARKitBackgroundOcclusionMargin.mat";
         public const string LitShader = "Universal Render Pipeline/Lit";
 
         public const int FurnitureLayer = 8;

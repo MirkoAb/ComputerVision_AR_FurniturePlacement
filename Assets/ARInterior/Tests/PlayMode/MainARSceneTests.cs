@@ -58,6 +58,11 @@ namespace ARInterior.Tests
             var background = occlusion.GetComponent<UnityEngine.XR.ARFoundation.ARCameraBackground>();
             Assert.IsTrue(background.useCustomMaterial);
             Assert.AreEqual("ARInterior/ARCoreBackgroundOcclusionMargin", background.customMaterial.shader.name);
+            var iosMaterial = typeof(ARInterior.AR.ARSessionStatusProvider)
+                .GetField("m_IOSBackgroundMaterial", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .GetValue(Object.FindAnyObjectByType<ARInterior.AR.ARSessionStatusProvider>()) as Material;
+            Assert.IsNotNull(iosMaterial, "iOS background material assigned");
+            Assert.AreEqual("ARInterior/ARKitBackgroundOcclusionMargin", iosMaterial.shader.name);
             Assert.AreEqual(1f, Shader.GetGlobalFloat("_ARInteriorDepthMarginScale"), "Margin is enabled by default");
 
             var status = Object.FindAnyObjectByType<ARInterior.AR.ARSessionStatusProvider>();

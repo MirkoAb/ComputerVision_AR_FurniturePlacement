@@ -34,6 +34,9 @@ namespace ARInterior.AR
         bool m_OcclusionSubscribed;
         [Tooltip("Push real-world depth back by the background material's margin before depth testing (see shader).")]
         [SerializeField] bool m_UseOcclusionMargin = true;
+        [Tooltip("iOS camera-background material (ARKit copy with margin + people mask). Android uses the material " +
+                 "assigned on ARCameraBackground (ARCore copy with margin).")]
+        [SerializeField] Material m_IOSBackgroundMaterial;
         static readonly int k_MarginScaleId = Shader.PropertyToID("_ARInteriorDepthMarginScale");
         float m_NextPoll;
         float m_NextDepthSample;
@@ -69,6 +72,8 @@ namespace ARInterior.AR
             m_CameraBackground = cameraBackground;
         }
 
+        public void SetIOSBackgroundMaterial(Material material) => m_IOSBackgroundMaterial = material;
+
         void Awake()
         {
             if (m_CameraBackground == null && m_OcclusionManager != null)
@@ -76,8 +81,12 @@ namespace ARInterior.AR
             if (m_CameraBackground != null)
             {
                 m_CameraManager = m_CameraBackground.GetComponent<ARCameraManager>();
-#if !UNITY_ANDROID
-                // The margin material is a copy of ARCore's background shader; other platforms use their own.
+#if UNITY_IOS && !UNITY_EDITOR
+                // ARKit: platform-specific copy of the background shader (margin + people mask).
+                m_CameraBackground.useCustomMaterial = m_IOSBackgroundMaterial != null;
+                m_CameraBackground.customMaterial = m_IOSBackgroundMaterial;
+#elif !UNITY_ANDROID
+                // The scene's margin material is a copy of ARCore's background shader; other platforms use their own.
                 m_CameraBackground.useCustomMaterial = false;
 #endif
             }

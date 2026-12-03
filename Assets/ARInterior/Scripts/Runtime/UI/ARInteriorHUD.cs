@@ -270,7 +270,7 @@ namespace ARInterior.UI
 
             m_Interaction.ShowMessage(label == "People"
                 ? "People occlusion: hands and bodies hide furniture (sharp edges)"
-                : "Depth occlusion: LiDAR / depth hides furniture behind any real object");
+                : "Depth occlusion: LiDAR depth (+ people mask on iPhone) hides furniture behind real objects");
             RefreshDiagnostics();
         }
 
@@ -280,7 +280,7 @@ namespace ARInterior.UI
                 return;
             if (!m_Status.TryToggleOcclusionMargin(out var enabled))
             {
-                m_Interaction.ShowMessage("The occlusion margin is available in AR mode on Android only");
+                m_Interaction.ShowMessage("The occlusion margin is available in AR mode only");
                 return;
             }
 

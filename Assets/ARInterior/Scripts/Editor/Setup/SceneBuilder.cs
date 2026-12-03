@@ -72,6 +72,7 @@ namespace ARInterior.EditorTools.Setup
             var app = new GameObject("AR Interior App");
             var status = app.AddComponent<ARSessionStatusProvider>();
             status.Configure(planeManager, camera.GetComponent<AROcclusionManager>(), camera.GetComponent<ARCameraBackground>());
+            status.SetIOSBackgroundMaterial(MaterialLibrary.BuildARKitBackgroundMaterial());
             var surfaces = app.AddComponent<ARPlaneSurfaceProvider>();
             surfaces.Configure(raycastManager, planeManager, anchorManager);
             surfaces.SetPlacedObjectsRoot(placedRoot);

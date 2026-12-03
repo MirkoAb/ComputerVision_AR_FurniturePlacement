@@ -307,6 +307,12 @@ namespace ARInterior.EditorTools.Setup
                                                background.customMaterial.shader == null ||
                                                background.customMaterial.shader.name != SetupPaths.ARBackgroundShader))
                         problems.Add($"{name}: ARCameraBackground must use the occlusion-margin material ({SetupPaths.ARBackgroundShader})");
+                    var statusProvider = UnityEngine.Object.FindAnyObjectByType<ARSessionStatusProvider>(FindObjectsInactive.Include);
+                    var iosMaterial = statusProvider != null
+                        ? new SerializedObject(statusProvider).FindProperty("m_IOSBackgroundMaterial").objectReferenceValue as Material
+                        : null;
+                    if (iosMaterial == null || iosMaterial.shader == null || iosMaterial.shader.name != SetupPaths.ARKitBackgroundShader)
+                        problems.Add($"{name}: ARSessionStatusProvider needs the iOS background material ({SetupPaths.ARKitBackgroundShader})");
                 }
                 RequireOne<ARPlaneSurfaceProvider>();
                 RequireOne<ARSessionStatusProvider>();
