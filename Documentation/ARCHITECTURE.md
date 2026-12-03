@@ -226,7 +226,7 @@ circle in 3D, bottom bar 44/64/44 pt (catalogue · + · select), contextual edit
 - `SheetDismissGesture` — on the catalogue's drag handle: follows the finger downwards, closes past 25 % of the sheet
   height or on a fast flick, springs back otherwise; `Dismissed` → `ARInteriorHUD.CloseCatalog`. Opening slides up.
 - `ARPhotoCapture` (namespace `ARInterior.Capture`) — shutter: deselect (outline/gizmo off), suppress the centre circle,
-  disable the HUD canvas, wait one frame, `ScreenCapture.CaptureScreenshotAsTexture()` at end of frame, restore, JPEG
+  disable the HUD canvas, wait one frame, `Texture2D.ReadPixels` of the back buffer at end of frame, restore, JPEG
   → iOS plugin `ARInterior_SavePhotoToLibrary` (PHPhotoLibrary, add-only) → `UnitySendMessage` result → HUD message.
 - `DiagnosticsSummary` (Core) — providers implement `AppendSummary` (status: session, tracking, occlusion; scanner:
   LiDAR, reconstruction, geometry, mesh; surfaces: planes, anchors); `AppendDiagnostics` text stays as the details log.

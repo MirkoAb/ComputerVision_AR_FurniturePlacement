@@ -13,7 +13,7 @@ namespace ARInterior.Capture
     /// Shutter (like the Measure shutter): saves the final AR frame — camera image plus the placed 3D furniture at
     /// their real positions and scale — without the HUD, the centre circle, the selection outline or the move gizmo.
     ///
-    /// The frame is read back from the rendered screen at the end of a frame (ScreenCapture), so it is exactly what
+    /// The frame is read back from the rendered screen at the end of a frame (Texture2D.ReadPixels of the back buffer), so it is exactly what
     /// the AR camera renders, including depth occlusion. On iOS the JPEG is written to the Photos library through a
     /// small native plugin (Plugins/iOS/ARInteriorPhotos.mm, add-only access, NSPhotoLibraryAddUsageDescription set
     /// by the iOS build post-processor). In the Editor and on other platforms the file is written to
@@ -80,7 +80,14 @@ namespace ARInterior.Capture
                 // One full frame so the reticle/outline changes are applied, then read the next rendered frame.
                 yield return null;
                 yield return new WaitForEndOfFrame();
-                var texture = ScreenCapture.CaptureScreenshotAsTexture();
+                // Read the finished back buffer (camera background + 3D scene, HUD disabled). ReadPixels from the
+                // screen at end of frame works on Metal/iOS and needs no extra engine module.
+                var texture = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+                var previousTarget = RenderTexture.active;
+                RenderTexture.active = null;
+                texture.ReadPixels(new Rect(0f, 0f, Screen.width, Screen.height), 0, 0, false);
+                texture.Apply(false);
+                RenderTexture.active = previousTarget;
                 try
                 {
                     LastPhotoWidth = texture.width;
