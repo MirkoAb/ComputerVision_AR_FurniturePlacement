@@ -241,6 +241,49 @@ namespace ARInterior.AR
             builder.Append('\n');
             builder.Append("Planes: ").Append(m_PlaneManager != null ? m_PlaneManager.trackables.count : 0)
                 .Append(m_PlaneManager != null && m_PlaneManager.enabled ? " (detecting)" : " (detection off)").Append('\n');
+            AppendPlaneDetails(builder);
+        }
+
+        /// <summary>
+        /// Height of every plane relative to the camera (floor ≈ −1.2…−1.6 m when standing, table ≈ −0.5…−0.9 m) and the
+        /// plane under the screen centre, to tell a floor plane from a table plane when the grid looks "in the air".
+        /// </summary>
+        void AppendPlaneDetails(StringBuilder builder)
+        {
+            var camera = Camera.main;
+            if (m_PlaneManager == null || camera == null)
+                return;
+            var cameraY = camera.transform.position.y;
+            var shown = 0;
+            foreach (var plane in m_PlaneManager.trackables)
+            {
+                if (shown == 4)
+                {
+                    builder.Append("  …\n");
+                    break;
+                }
+
+                shown++;
+                builder.Append("  · ").Append(plane.alignment.ToString())
+                    .Append(' ').Append(plane.classifications.ToString())
+                    .Append(" h ").Append((plane.center.y - cameraY).ToString("+0.00;-0.00")).Append(" m")
+                    .Append(" · ").Append(plane.size.x.ToString("0.0")).Append('×').Append(plane.size.y.ToString("0.0")).Append(" m")
+                    .Append(plane.trackingState == TrackingState.Tracking ? string.Empty : " · " + plane.trackingState)
+                    .Append('\n');
+            }
+
+            if (m_RaycastManager != null && m_RaycastManager.subsystem != null &&
+                m_RaycastManager.Raycast(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), s_Hits, TrackableType.PlaneWithinPolygon) &&
+                s_Hits.Count > 0)
+            {
+                var hit = s_Hits[0];
+                builder.Append("Centre hit: plane h ").Append((hit.pose.position.y - cameraY).ToString("+0.00;-0.00"))
+                    .Append(" m · ").Append(hit.distance.ToString("0.00")).Append(" m away\n");
+            }
+            else
+            {
+                builder.Append("Centre hit: no plane\n");
+            }
         }
 
         bool CanUseAnchors =>

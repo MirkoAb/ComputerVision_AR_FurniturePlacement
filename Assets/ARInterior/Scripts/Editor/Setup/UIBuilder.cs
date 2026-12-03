@@ -110,7 +110,7 @@ namespace ARInterior.EditorTools.Setup
 
             // Diagnostics panel: hidden by default, touch-transparent so it never blocks the scene.
             var diagnosticsPanel = CreateRoundedPanel("Diagnostics Panel", safeArea, style, new Color(0f, 0f, 0f, 0.72f), 20f * Pt, false);
-            Anchor(diagnosticsPanel, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -16f - 170f * Pt), new Vector2(760f, 480f));
+            Anchor(diagnosticsPanel, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -16f - 170f * Pt), new Vector2(760f, 640f));
             var diagnosticsLabel = CreateText("Diagnostics Label", diagnosticsPanel, style, "Diagnostics", 22f, FontStyles.Normal, TextAlignmentOptions.TopLeft, Color.white);
             diagnosticsLabel.textWrappingMode = TextWrappingModes.Normal;
             diagnosticsLabel.overflowMode = TextOverflowModes.Truncate;
