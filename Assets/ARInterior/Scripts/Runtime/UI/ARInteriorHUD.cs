@@ -63,6 +63,8 @@ namespace ARInterior.UI
         [SerializeField] GameObject m_CatalogSheet;
         [SerializeField] HudButton m_OpenCatalogButton;
         [SerializeField] HudButton m_CloseCatalogButton;
+        [Tooltip("Dimmed area behind the sheet; tapping it closes the sheet.")]
+        [SerializeField] Button m_CatalogBackdropButton;
 
         [Header("Scene switching")]
         [SerializeField] HudButton m_SwitchSceneButton;
@@ -186,6 +188,15 @@ namespace ARInterior.UI
             Bind(m_ResetScaleButton, m_Interaction.ResetSelectedScale);
             Bind(m_OpenCatalogButton, OpenCatalog);
             Bind(m_CloseCatalogButton, CloseCatalog);
+            if (m_CatalogBackdropButton != null)
+            {
+                m_CatalogBackdropButton.onClick.AddListener(CloseCatalog);
+                m_BoundButtons.Add(m_CatalogBackdropButton);
+            }
+            else
+            {
+                Debug.LogWarning($"{nameof(ARInteriorHUD)}: the catalogue backdrop button reference is missing.", this);
+            }
             if (m_CatalogSheet != null)
                 m_CatalogSheet.SetActive(false);
             Bind(m_SwitchSceneButton, SwitchScene);

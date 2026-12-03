@@ -88,7 +88,7 @@ namespace ARInterior.EditorTools.Setup
             Anchor((RectTransform)switchButton.transform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(96f * Pt, 44f * Pt));
 
             var statusPill = CreateCapsulePanel("Status Pill", topBar, style, Glass, 44f * Pt, false);
-            Anchor(statusPill, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(12f, 0f), new Vector2(176f * Pt, 44f * Pt));
+            Anchor(statusPill, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(40f, 0f), new Vector2(176f * Pt, 44f * Pt));
             var dot = CreateImage("Status Dot", statusPill, style.Circle, SystemBlue, false);
             Anchor(dot.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f * Pt, 0f), new Vector2(8f * Pt, 8f * Pt));
             var title = CreateText("Title", statusPill, style, "AR Interior Design", 13f * Pt, FontStyles.Bold, TextAlignmentOptions.BottomLeft, Label);
@@ -206,6 +206,11 @@ namespace ARInterior.EditorTools.Setup
             Stretch(backdrop.rectTransform);
             backdrop.rectTransform.offsetMin = new Vector2(-400f, -400f);
             backdrop.rectTransform.offsetMax = new Vector2(400f, 400f);
+            // Tapping the dimmed area outside the sheet closes it, like an iOS sheet.
+            // A plain Button (no label/icon, no HudButton state colours): the dimming must not change colour on tap.
+            var backdropButton = backdrop.gameObject.AddComponent<Button>();
+            backdropButton.transition = Selectable.Transition.None;
+            backdropButton.targetGraphic = backdrop;
 
             var sheet = CreateRoundedPanel("Sheet", sheetRoot, style, GroupedBackground, 38f * Pt, true);
             Anchor(sheet, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(-16f, 470f * Pt));
@@ -291,6 +296,7 @@ namespace ARInterior.EditorTools.Setup
             SerializedFields.Set(hud, "m_CatalogSheet", sheetRoot.gameObject);
             SerializedFields.Set(hud, "m_OpenCatalogButton", openCatalogButton);
             SerializedFields.Set(hud, "m_CloseCatalogButton", closeCatalogButton);
+            SerializedFields.Set(hud, "m_CatalogBackdropButton", backdropButton);
             SerializedFields.Set(hud, "m_SwitchSceneButton", switchButton);
             SerializedFields.Set(hud, "m_DiagnosticsButton", diagnosticsButton);
             SerializedFields.Set(hud, "m_DiagnosticsPanel", diagnosticsPanel.gameObject);

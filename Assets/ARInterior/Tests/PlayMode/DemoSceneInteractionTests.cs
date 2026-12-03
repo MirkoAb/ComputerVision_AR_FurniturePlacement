@@ -511,6 +511,28 @@ namespace ARInterior.Tests
         }
 
         [Test]
+        public void CatalogueSheet_OpensWithPlus_ClosesOnPickDoneAndBackdrop()
+        {
+            Button Find(string name) => m_Hud.GetComponentsInChildren<Button>(true).First(b => b.name == name);
+
+            Assert.IsFalse(m_Hud.CatalogVisible, "The sheet starts hidden");
+            Find("Open Catalogue Button").onClick.Invoke();
+            Assert.IsTrue(m_Hud.CatalogVisible);
+            Find("Card Sofa").onClick.Invoke();
+            Assert.AreEqual("sofa", m_Placement.ArmedItem.Id);
+            Assert.IsFalse(m_Hud.CatalogVisible, "Picking a model closes the sheet so the next tap reaches the floor");
+
+            Find("Open Catalogue Button").onClick.Invoke();
+            Find("Close Catalogue Button").onClick.Invoke();
+            Assert.IsFalse(m_Hud.CatalogVisible);
+
+            Find("Open Catalogue Button").onClick.Invoke();
+            Find("Dimming").onClick.Invoke();
+            Assert.IsFalse(m_Hud.CatalogVisible);
+            Assert.AreEqual("sofa", m_Placement.ArmedItem.Id, "Closing the sheet keeps the armed model");
+        }
+
+        [Test]
         public void Diagnostics_ToggleShowsAndHidesPanel()
         {
             Assert.IsFalse(m_Hud.DiagnosticsVisible);
