@@ -7,10 +7,10 @@ Statuses: **PASSED** = executed and passed, **FAILED** = executed and failed, **
 
 | Check | Status | Notes |
 |---|---|---|
-| Unity compilation | NOT RUN | Claude's shell cannot run Unity; run `Builds/ci/run_full_ios.command` |
-| Setup wizard + `ProjectValidator` (new LiDAR/icon/iOS checks) | NOT RUN | same pipeline |
-| EditMode `ScanStateMachineTests` (11 new) | NOT RUN | |
-| PlayMode `ScanningTests` (3 new) + existing suites | NOT RUN | |
+| Unity compilation (2026-12-03, `run_full_ios.command`) | PASSED | setup exit 0 |
+| Setup wizard + `ProjectValidator` (new LiDAR/icon/iOS checks) | PASSED | validate exit 0 |
+| EditMode (126 incl. 11 `ScanStateMachineTests`) | FAILED → fixed | 125/126; `TrackingLoss_IsAnOverlay_AndKeepsProgress`: Finish was accepted during tracking loss. Fixed in `ScanStateMachine.RequestFinish`; re-run pending |
+| PlayMode (31 incl. 3 `ScanningTests`) | PASSED | 29 passed, 2 opt-in skipped |
 | Xcode project build | NOT RUN | |
 | iPhone with LiDAR / without LiDAR | NOT RUN | `IPHONE_TEST_CHECKLIST.md` |
 | App icon artwork rendered at 1024…29 px | PASSED | preview `Documentation/Images/AppIcon_preview.png` (image check only, not on an iPhone home screen) |

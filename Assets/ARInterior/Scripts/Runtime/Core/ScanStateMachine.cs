@@ -94,10 +94,10 @@ namespace ARInterior.Core
                 m_Progress = ScanPhase.Initializing;
         }
 
-        /// <summary>Finish button: only valid while scanning.</summary>
+        /// <summary>Finish button: only valid while scanning with normal tracking (not during tracking loss).</summary>
         public bool RequestFinish(float now)
         {
-            if (m_Progress != ScanPhase.Scanning)
+            if (m_Progress != ScanPhase.Scanning || Phase != ScanPhase.Scanning)
                 return false;
             m_Progress = ScanPhase.Processing;
             m_ProcessingStarted = now;
