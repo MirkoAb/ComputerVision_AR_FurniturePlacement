@@ -171,7 +171,7 @@ MonoBehaviour:
   - {fileID: 8637524580204804314}
   - {fileID: 6345275648496496836}
   - {fileID: 8057938391864027492}
-  m_MinScale: 0.5
+  m_MinScale: 0.3
   m_MaxScale: 2
 --- !u!1 &6196770064397503909
 GameObject:

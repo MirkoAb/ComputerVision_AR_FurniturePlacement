@@ -531,5 +531,5 @@ MonoBehaviour:
   - {fileID: 3052748398855732968}
   - {fileID: 4647150605698203597}
   - {fileID: 6045920359485634399}
-  m_MinScale: 0.5
+  m_MinScale: 0.3
   m_MaxScale: 1.6
