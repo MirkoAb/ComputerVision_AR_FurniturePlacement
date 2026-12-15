@@ -89,11 +89,11 @@ APK `Builds/Android/ARInteriorDesign.apk`); device tests pending — `Documentat
   not restart a running trial. 60 counted trials (3 conditions, windows in `Experiments/data/counted_windows.json`;
   `trials_io.py` merges split trials per app session): M0 29/29, M1 31/31 placed, median 1.0 vs 1.1 s, mesh fallback
   used 0/31 — no difference (ARKit planes already LiDAR-assisted, "Instant AR"). Paper/poster v2 in `Claude outputs/`.
-  Pipeline after the HUD edits: user ran it before the trials (not re-checked by Claude).
+  Full pipeline re-run on this code 19:03: validator ok, EditMode 139/139, PlayMode 35 + 3 skipped, Xcode project ok.
 
 ## 7. Known Issues
 - On-device: app runs (planes, placement, UI seen on the user's phone); occlusion failed in 1.1 test; 1.2.0 untested.
-- Project moved to `~/University_Projects/AR_Vr_project/AR_VR_Project` (colon removed from path); README/KNOWN_LIMITATIONS still mention the old colon path.
+- Project moved to `~/University_Projects/AR_Vr_project/AR_VR_Project` (colon removed from path); docs updated.
 - Unity version is not LTS (deviation from `CLAUDE.md`).
 - Horizontal-up planes only; no persistence; no item–item collision; X/Z rotation can tilt items.
 - Outline assumes one sub-mesh per renderer (enforced by validator).

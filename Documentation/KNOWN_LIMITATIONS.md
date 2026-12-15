@@ -17,8 +17,8 @@
    support is **6000.6.5f1** (Unity 6.6, *Supported* stream; current LTS lines are 6000.3.x and 6000.0.x).
    AR Foundation/ARCore 6.6.2 were chosen because they match this editor and compile against URP 17.6.
    Moving to 6000.3 LTS would require AR Foundation/ARCore 6.3.x and re-running the setup wizard and tests.
-4. **Project path contains a colon** (`AR:VR_Project`). Unity cannot open such a path; rename the folder or
-   open it through a colon-free symbolic link (see README). Batch builds/tests were run through a link.
+4. *(Resolved.)* The project folder used to contain a colon (`AR:VR_Project`), which Unity cannot open; it was
+   renamed to `AR_VR_Project`.
 5. The APK is signed with the **Android debug keystore** (fine for `adb install`, not for Google Play).
    Configure a release keystore in *Player Settings → Publishing Settings* for distribution.
 
