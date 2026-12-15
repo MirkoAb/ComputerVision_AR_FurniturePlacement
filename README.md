@@ -17,6 +17,11 @@ scene mesh, depth occlusion).
 **Research question.** Does a LiDAR-mesh fallback (**M1**) make placement succeed more often and faster than
 ARKit planes alone (**M0**, the standard AR Foundation baseline)? See [Experiments](#experiment-m0-vs-m1).
 
+**Result.** No measurable difference on a LiDAR iPhone: in 60 trials both methods placed every chair within 10 s
+(M0 29/29, M1 31/31; median 1.0 s vs 1.1 s; Fisher p = 1.00, Mann–Whitney p = 0.81), and M1 never needed the mesh
+(0/31). On LiDAR devices ARKit's own plane detection already uses LiDAR ("Instant AR"), so the baseline is not
+image-only. Paper and poster: [Documentation/paper/](Documentation/paper/).
+
 ## Versions
 
 | Component | Version |
@@ -72,10 +77,19 @@ Same build, device, rooms, model and operator for both. Switch with **ⓘ → Me
   `Experiments/data/`.
 * Reproduce the result table:
   ```bash
-  python3 Experiments/analyze_trials.py Experiments/data/*.csv
+  WINDOWS=Experiments/data/counted_windows.json python3 Experiments/analyze_trials.py Experiments/data/*.csv
   ```
   (Python 3.8+, standard library only.) It prints success rate, mean/median time to placement, LiDAR-mesh
-  placements and a Fisher exact test of M1 vs M0.
+  placements and a Fisher exact test of M1 vs M0. `counted_windows.json` lists the UTC windows of the 60 counted
+  trials (practice trials excluded); `trials_io.py` merges a trial that the app split when the model was picked
+  again, so there is one trial per app launch.
+
+| Condition | M0 placed ≤ 10 s | M1 placed ≤ 10 s | Median M0 / M1 | M1 on LiDAR mesh |
+|---|---|---|---|---|
+| 1 Open textured floor | 9/9 | 11/11 | 1.4 / 1.5 s | 0 |
+| 2 Small surface next to furniture | 10/10 | 10/10 | 1.0 / 1.0 s | 0 |
+| 3 Plain cloth, dim light | 10/10 | 10/10 | 0.9 / 1.0 s | 0 |
+| **All** | **29/29** | **31/31** | **1.0 / 1.1 s** | **0/31** |
 
 Key settings: plane hits filtered to horizontal-up; mesh fallback ≤ 20° tilt, ≤ 8 m; anchors only while ARKit
 tracking is stable (retry after 0.5, 1, 2, 4 s); occlusion margin 5 cm + 8 % of distance; trial timeout 10 s.
@@ -101,7 +115,7 @@ Assets/ARInterior/
   Tests/             EditMode and PlayMode tests
 Builds/ci/           Pipeline scripts (setup → validate → tests → Xcode project)
 Experiments/         Protocol, trial data, analysis script
-Documentation/       Architecture, test report, known limitations, user guide
+Documentation/       Architecture, test report, known limitations, user guide; paper/ = paper (PDF, LaTeX) and poster
 ```
 
 ## Documentation

@@ -36,6 +36,18 @@ namespace ARInterior.Demo
             return true;
         }
 
+        public override bool TryFindSupport(Vector3 position, float maxRise, float maxDrop, out float height)
+        {
+            height = 0f;
+            var ray = new Ray(position + Vector3.up * maxRise, Vector3.down);
+            if (!Physics.Raycast(ray, out var physicsHit, maxRise + maxDrop, m_SurfaceMask, QueryTriggerInteraction.Ignore))
+                return false;
+            if (Vector3.Dot(physicsHit.normal, Vector3.up) < m_MinUpDot)
+                return false;
+            height = physicsHit.point.y;
+            return true;
+        }
+
         void Awake()
         {
             if (m_Camera == null)

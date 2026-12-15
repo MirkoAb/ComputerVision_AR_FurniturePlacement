@@ -156,6 +156,8 @@ namespace ARInterior.EditorTools.Setup
             SerializedFields.Set(placement, "m_Catalog", catalog);
             SerializedFields.Set(placement, "m_SurfaceProvider", surfaces);
             SerializedFields.Set(placement, "m_Camera", camera);
+            // AR scene: new models start at 50 % (Reset size → 100 % = real size). Demo scene keeps real size.
+            SerializedFields.SetFloat(placement, "m_InitialScale", scanner != null ? 0.5f : 1f);
 
             var gizmo = BuildMoveGizmo(context, camera);
 

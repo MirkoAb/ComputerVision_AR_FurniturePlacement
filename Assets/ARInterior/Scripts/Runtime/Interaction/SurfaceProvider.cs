@@ -57,6 +57,17 @@ namespace ARInterior.Interaction
 
         public virtual void AttachToSurface(PlacedFurniture item, Component surface) => ParentToRoot(item);
 
+        /// <summary>
+        /// Height of the highest walkable surface straight below <paramref name="position"/>, searched from
+        /// <paramref name="maxRise"/> above it (so an item that sank into the floor is found too) down to
+        /// <paramref name="maxDrop"/> below it. Used to let furniture settle onto the floor or a table.
+        /// </summary>
+        public virtual bool TryFindSupport(Vector3 position, float maxRise, float maxDrop, out float height)
+        {
+            height = 0f;
+            return false;
+        }
+
         /// <summary>Called after a free (axis) move: keep the item where it is.</summary>
         public virtual void AttachInPlace(PlacedFurniture item) => ParentToRoot(item);
 

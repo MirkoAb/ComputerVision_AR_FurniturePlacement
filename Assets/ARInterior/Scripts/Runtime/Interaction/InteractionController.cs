@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using ARInterior.Core;
 using ARInterior.Furniture;
 using ARInterior.Rendering;
@@ -16,6 +17,17 @@ namespace ARInterior.Interaction
         [Header("Scene references")]
         [SerializeField] Camera m_Camera;
         [SerializeField] SurfaceProvider m_SurfaceProvider;
+
+        [Header("Gravity: furniture settles onto the surface below it")]
+        [SerializeField, Range(1f, 30f)] float m_Gravity = 9.81f;
+        [Tooltip("How far above the item the support search starts (finds a floor the item sank into).")]
+        [SerializeField, Range(0.05f, 1f)] float m_SupportSearchRise = 0.25f;
+        [SerializeField, Range(0.5f, 5f)] float m_SupportSearchDrop = 3f;
+        [SerializeField, Range(0.2f, 5f)] float m_RiseSpeed = 1.5f;
+        readonly object m_GravityOwner = new object();
+        Coroutine m_Fall;
+        PlacedFurniture m_FallTarget;
+        float m_FallTargetY;
         [SerializeField] ExperienceStatusProvider m_StatusProvider;
         [SerializeField] SelectionManager m_Selection;
         [SerializeField] TransformController m_Transformer;
@@ -112,6 +124,7 @@ namespace ARInterior.Interaction
             if (!m_IsValid)
                 return;
             CancelActiveGesture(true);
+            StopFall(true);
             m_StatusProvider.StatusChanged -= OnStatusChanged;
             m_Selection.SelectionChanged -= OnSelectionChanged;
         }
@@ -244,6 +257,7 @@ namespace ARInterior.Interaction
                 return false;
             }
 
+            StopFall(true);
             var kind = ToManipulationKind(m_Mode);
             if (!m_Transformer.TryBegin(target, kind, this, m_RotationAxis))
                 return false;
@@ -311,6 +325,7 @@ namespace ARInterior.Interaction
                     m_Selection.Select(target);
             }
 
+            StopFall(true);
             if (target == null || !m_Transformer.TryBegin(target, ManipulationKind.TwoFinger, this, TransformAxis.Y))
                 return false;
 
@@ -480,6 +495,10 @@ namespace ARInterior.Interaction
                 return;
 
             m_Transformer.End(this);
+            // Gravity: an item released above (or below) the surface under it falls (or rises) onto it and is
+            // re-anchored when it lands.
+            if (drag.Target != null && !drag.Target.IsBeingDestroyed && TryStartSettling(drag.Target))
+                return;
             if (drag.Kind == ManipulationKind.Move && drag.Target != null && !drag.Target.IsBeingDestroyed)
             {
                 // Re-anchor once per finished move (never per frame).
@@ -488,6 +507,147 @@ namespace ARInterior.Interaction
                 else
                     m_SurfaceProvider.AttachInPlace(drag.Target);
             }
+        }
+
+        // ------------------------------------------------------------------ gravity
+
+        /// <summary>True while an item is falling onto (or rising to) the surface below it.</summary>
+        public bool IsSettling => m_Fall != null;
+
+        /// <summary>
+        /// Starts settling <paramref name="item"/> onto the surface below it. Returns false when it already rests
+        /// on it, no surface is found below, or another manipulation holds the item.
+        /// </summary>
+        public bool TryStartSettling(PlacedFurniture item)
+        {
+            if (!m_IsValid || item == null || item.IsBeingDestroyed)
+                return false;
+            var position = item.transform.position;
+            var shifted = KeepFootprintOnOneSurface(item, position, out var supportY, out var hasSupport);
+            if (!hasSupport)
+                return false;
+            var moved = (shifted - position).sqrMagnitude > 1e-6f;
+            if (!moved && GravityMath.IsSettled(position.y, supportY))
+                return false;
+
+            StopFall(true);
+            if (!m_Transformer.TryBegin(item, ManipulationKind.Move, m_GravityOwner))
+                return false;
+            if (moved)
+            {
+                m_Transformer.SetPosition(m_GravityOwner, new Vector3(shifted.x, position.y, shifted.z));
+                ShowMessage("Moved so that it stands fully on one surface");
+            }
+            m_FallTarget = item;
+            m_FallTargetY = supportY;
+            m_Fall = StartCoroutine(Fall(item, supportY));
+            return true;
+        }
+
+        static readonly Vector2[] s_CornerOffsets = new Vector2[4];
+        static readonly float[] s_CornerHeights = new float[4];
+        const float FootprintStep = 0.02f;
+        const int FootprintMaxSteps = 12; // at most 24 cm: furniture never wanders far from where it was put
+
+        /// <summary>
+        /// Slides the item horizontally (up to 24 cm) until all four footprint corners stand on the same surface as its
+        /// centre, e.g. a chair with one leg over a table edge moves back onto the table. Returns the corrected position
+        /// (the original one if no such position is found) and the support height under its centre.
+        /// </summary>
+        Vector3 KeepFootprintOnOneSurface(PlacedFurniture item, Vector3 position, out float supportY, out bool hasSupport)
+        {
+            hasSupport = m_SurfaceProvider.TryFindSupport(position, m_SupportSearchRise, m_SupportSearchDrop, out supportY);
+            var box = item.SelectionCollider;
+            if (!hasSupport || box == null)
+                return position;
+
+            var t = item.transform;
+            var half = box.size * 0.5f * 0.85f; // a little inside the outline: legs, not the bounding box corners
+            var localCorners = new[]
+            {
+                new Vector3(box.center.x - half.x, 0f, box.center.z - half.z),
+                new Vector3(box.center.x + half.x, 0f, box.center.z - half.z),
+                new Vector3(box.center.x - half.x, 0f, box.center.z + half.z),
+                new Vector3(box.center.x + half.x, 0f, box.center.z + half.z)
+            };
+            for (var i = 0; i < 4; i++)
+            {
+                var offset = t.TransformVector(localCorners[i]);
+                s_CornerOffsets[i] = new Vector2(offset.x, offset.z);
+            }
+
+            var candidate = position;
+            var candidateSupport = supportY;
+            for (var step = 0; step <= FootprintMaxSteps; step++)
+            {
+                for (var i = 0; i < 4; i++)
+                {
+                    var corner = candidate + new Vector3(s_CornerOffsets[i].x, 0f, s_CornerOffsets[i].y);
+                    s_CornerHeights[i] = m_SurfaceProvider.TryFindSupport(corner, m_SupportSearchRise, m_SupportSearchDrop,
+                        out var h) ? h : float.NaN;
+                }
+
+                if (FootprintMath.TryGetCorrection(s_CornerOffsets, s_CornerHeights, candidateSupport, out var direction))
+                {
+                    supportY = candidateSupport;
+                    return candidate;
+                }
+                if (direction == Vector2.zero)
+                    break;
+                candidate += new Vector3(direction.x, 0f, direction.y) * FootprintStep;
+                if (!m_SurfaceProvider.TryFindSupport(candidate, m_SupportSearchRise, m_SupportSearchDrop, out candidateSupport))
+                    break;
+            }
+
+            // No nearby position with the whole footprint on one surface: keep the item where it was and let it rest on
+            // the surface under its centre, as a real object rests where its centre of mass is.
+            return position;
+        }
+
+        IEnumerator Fall(PlacedFurniture item, float targetY)
+        {
+            var velocity = 0f;
+            while (item != null && !item.IsBeingDestroyed && m_Transformer.IsOwner(m_GravityOwner))
+            {
+                var position = item.transform.position;
+                var landed = GravityMath.Step(position.y, targetY, ref velocity, Time.deltaTime, m_Gravity, m_RiseSpeed,
+                    out var y);
+                position.y = y;
+                m_Transformer.SetPosition(m_GravityOwner, position);
+                if (landed)
+                    break;
+                yield return null;
+            }
+
+            m_Fall = null;
+            FinishFall();
+        }
+
+        /// <summary>Ends a running fall; with <paramref name="snapToSurface"/> the item jumps to its landing height.</summary>
+        void StopFall(bool snapToSurface)
+        {
+            if (m_Fall == null)
+                return;
+            StopCoroutine(m_Fall);
+            m_Fall = null;
+            if (snapToSurface && m_FallTarget != null && !m_FallTarget.IsBeingDestroyed && m_Transformer.IsOwner(m_GravityOwner))
+            {
+                var position = m_FallTarget.transform.position;
+                position.y = m_FallTargetY;
+                m_Transformer.SetPosition(m_GravityOwner, position);
+            }
+            FinishFall();
+        }
+
+        void FinishFall()
+        {
+            var item = m_FallTarget;
+            m_FallTarget = null;
+            if (!m_Transformer.IsOwner(m_GravityOwner))
+                return;
+            m_Transformer.End(m_GravityOwner);
+            if (item != null && !item.IsBeingDestroyed)
+                m_SurfaceProvider.AttachInPlace(item);
         }
 
         void CancelActiveGesture(bool restoreStartPose)

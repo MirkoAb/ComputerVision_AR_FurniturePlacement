@@ -1,0 +1,453 @@
+% Computer Vision (4-COV-10-413) final research paper, IMRaD.
+% Layout imitates the IEEE conference style with standard packages, so it compiles anywhere (also on Overleaf).
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage[letterpaper,top=0.75in,bottom=1in,left=0.625in,right=0.625in,columnsep=0.22in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array}
+\usepackage[font=footnotesize]{caption}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{balance}
+
+\pagestyle{empty}
+\setlength{\parindent}{1em}
+\renewcommand\thesection{\Roman{section}}
+\renewcommand\thesubsection{\Alph{subsection}}
+\titleformat{\section}{\centering\normalsize\scshape}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+\titleformat{\subsection}{\normalsize\itshape}{\thesubsection.}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{6pt}{3pt}
+\renewcommand\thetable{\Roman{table}}
+\captionsetup[table]{labelsep=newline,justification=centering,textfont=sc,labelfont=normalfont,skip=2pt}
+\captionsetup[figure]{labelsep=period,name=Fig.,justification=raggedright,singlelinecheck=true}
+\renewcommand\arraystretch{1.08}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+
+\newcommand{\NTrials}{60}
+\newcommand{\NRooms}{3}
+\newcommand{\SuccMzero}{29/29 (100\%)}
+\newcommand{\SuccMone}{31/31 (100\%)}
+\newcommand{\CIMzero}{88\%--100\%}
+\newcommand{\CIMone}{89\%--100\%}
+\newcommand{\MedMzero}{1.0}
+\newcommand{\MedMone}{1.1}
+\newcommand{\PAll}{1.00}
+\newcommand{\PTime}{0.81}
+\newcommand{\MeanMzero}{0.96}
+\newcommand{\MeanMone}{0.85}
+\newcommand{\MeshMone}{0}
+\newcommand{\TapsMzero}{0.07}
+\newcommand{\TapsMone}{0.00}
+\begin{document}
+\setlength{\abovedisplayskip}{4pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{4pt plus 1pt minus 1pt}
+\setlength{\abovedisplayshortskip}{2pt}
+\setlength{\belowdisplayshortskip}{3pt}
+
+\twocolumn[{%
+\begin{center}
+{\fontsize{21}{25}\selectfont Does a LiDAR-Mesh Fallback Improve\\[2pt]
+Markerless Furniture Placement on iPhone?\\[2pt]
+A Controlled Comparison with ARKit Planes\par}
+\vspace{10pt}
+{\large Abror Jo'raboyev (230363), Samandar Mirxosilov (230146), and Mirjalol Abdujalilov (220564)\par}
+\vspace{3pt}
+{\normalsize\itshape Central Asian University, Tashkent, Uzbekistan\par}
+\vspace{14pt}
+\end{center}
+}]
+
+{\fontsize{9}{10.6}\selectfont
+\noindent{\bfseries\itshape Abstract}\textbf{---Smartphone augmented reality (AR) places virtual objects on
+surfaces that the phone estimates from its sensors. Plane detection from tracked image features is known to be
+slow on plain or dark surfaces, while LiDAR measures depth without needing texture. We built a furniture-placement
+application for a LiDAR iPhone (Unity~6, AR Foundation~6.6, ARKit) and compared two placement methods under the
+same conditions: M0, the standard raycast against ARKit planes (baseline), and M1, the same raycast with ARKit's
+LiDAR scene-reconstruction mesh as a fallback when no plane is hit. In \NTrials{} logged trials in \NRooms{}
+indoor conditions (open floor, small surface, plain cloth in dim light), with the app restarted before each trial,
+every trial succeeded within 10\,s: \SuccMzero{} for M0 and \SuccMone{} for M1 (Fisher $p=\PAll$). Median time
+to placement was \MedMzero{}\,s and \MedMone{}\,s (Mann--Whitney $p=\PTime$), and M1 never needed the mesh
+fallback. We attribute this null result to ARKit's own use of LiDAR for plane detection on such devices
+(``Instant AR''), so the baseline already benefits from depth; isolating the effect of depth requires a
+device without LiDAR. Device runs also exposed three geometric faults (a $-91^\circ$ to $-94^\circ$ camera roll,
+a 1.12\,m camera height offset and LiDAR depth z-fighting with the floor), which we corrected.}
+
+\vspace{4pt}
+\noindent{\bfseries\itshape Index Terms}\textbf{---augmented reality, visual-inertial odometry, plane detection,
+LiDAR, depth sensing, ARKit, iPhone}\par}
+
+\section{Introduction}
+Mobile augmented reality (AR) lets a user preview furniture at real scale in their own room. The task is a 3D
+vision problem: from live camera frames, inertial data and, on some phones, LiDAR depth, the device must estimate
+its own pose and the surfaces around it, and a virtual object must be placed on a real surface. Markerless AR on
+the iPhone relies on visual-inertial odometry (VIO), which estimates the camera pose from image features and
+inertial measurements \cite{qin,campos}, and on plane detection, which fits planes to triangulated feature
+points. Plain, low-texture or dark surfaces give few features, so a plane may appear late or not at all.
+Measurements of markerless smartphone AR report virtual-object drift above 10\,cm \cite{scargill}, and
+ARKit-class tracking degrades in challenging environments \cite{feigl}. LiDAR-equipped iPhones add an active
+time-of-flight depth sensor whose depth does not depend on texture; ARKit fuses it into a scene mesh
+\cite{arkit}. We ask whether using that mesh directly as a fallback placement surface makes placement more
+reliable or faster than the standard plane-based workflow.
+
+\emph{Vision input and output.} The input is the live RGB video, IMU data and LiDAR depth of the iPhone, plus the
+pixel the user taps. ARKit turns them into a camera pose, planes and a mesh; our code casts a ray from the pixel
+into this 3D scene and decides which surface receives the model. The output is a furniture model anchored in world
+coordinates on a real surface and the rendered AR frame with depth-based occlusion.
+
+\subsection{Related Work}
+VINS-Mono \cite{qin} and ORB-SLAM3 \cite{campos} describe the visual-inertial estimation that ARKit builds on.
+Scargill et~al.\ \cite{scargill} measured virtual-object stability in markerless mobile AR with the ARStats
+tool, and Feigl et~al.\ \cite{feigl} reported localization limits of ARKit and similar systems. On LiDAR devices,
+ARKit reconstructs a scene mesh and measures per-pixel depth, and Apple states that the LiDAR scanner enables
+near-instant plane detection (``Instant AR'') in all ARKit apps without code changes \cite{arkit}. Unity AR
+Foundation \cite{arf} exposes planes, raycasts, anchors, meshes and depth to Unity code; its standard placement
+workflow raycasts against detected planes, and we use it as our baseline. These works measure tracking accuracy
+or object drift; none compares surface sources for the placement decision itself. We do not propose a new
+estimator: we test which existing 3D output should receive a virtual object.
+
+\subsection{Research Questions and Objectives}
+RQ1 (main): Compared with raycasting against ARKit planes only (M0), does adding the LiDAR scene mesh as a
+fallback (M1) increase the share of placements that succeed within 10\,s, or reduce the time to placement,
+especially on a plain surface in dim light? RQ2: Which geometric inconsistencies between ARKit's outputs (pose,
+planes, LiDAR depth) and the rendered scene appear on the device, and how can they be corrected? Drift and
+jitter measurement is deferred, and the temporal surface-confidence gate of our proposal was replaced by the
+M0/M1 comparison, which we could implement and test in time; neither is claimed. Section~II describes methods,
+Section~III reports results, and Sections~IV and~V interpret them and list future work.
+
+\section{Methodology}
+\subsection{Platforms and experimental setup}
+The application uses Unity 6000.6.5f1, the Universal Render Pipeline (URP) 17.6, AR Foundation 6.6.2 with the
+Apple ARKit XR plug-in 6.6.2, and Input System 1.20.1. It targets a LiDAR-equipped iPhone (iOS 16 or later); Unity
+generates an Xcode project, and Xcode signs and installs the app. No dataset and no learned model are used: all
+image processing is done by ARKit, and our code consumes its outputs. Table~\ref{tab:catalog} lists the ten furniture models. Our
+editor scripts generate them procedurally in metres, with a floor-level pivot, a box collider and one sub-mesh
+per renderer; the minimum scale of every model is 0.3.
+
+\begin{table}[t]
+\caption{Furniture catalogue}
+\label{tab:catalog}
+\centering\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Model & W\,$\times$\,H\,$\times$\,D (m) & Max.\ scale\\
+\midrule
+Modern Chair & 0.48\,$\times$\,0.82\,$\times$\,0.52 & 2.0\\
+Dining Table & 1.60\,$\times$\,0.75\,$\times$\,0.90 & 1.6\\
+Sofa & 2.00\,$\times$\,0.85\,$\times$\,0.90 & 1.5\\
+Floor Lamp & 0.44\,$\times$\,1.65\,$\times$\,0.44 & 1.5\\
+Bookshelf & 0.80\,$\times$\,1.80\,$\times$\,0.30 & 1.3\\
+Armchair & 0.80\,$\times$\,0.85\,$\times$\,0.82 & 1.5\\
+Coffee Table & 1.10\,$\times$\,0.42\,$\times$\,0.60 & 1.6\\
+Double Bed & 1.65\,$\times$\,1.00\,$\times$\,2.10 & 1.3\\
+Wardrobe & 1.00\,$\times$\,2.00\,$\times$\,0.60 & 1.2\\
+Potted Plant & 0.50\,$\times$\,1.20\,$\times$\,0.50 & 1.6\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Architecture}
+Fig.~\ref{fig:arch} shows the processing chain. ARKit turns camera frames, IMU data and LiDAR depth into a
+camera pose, tracking state, planes, a reconstructed mesh, a depth image and a people mask; AR Foundation exposes
+them to our code. A surface provider performs raycasts and anchoring, the interaction layer
+turns touches into placement and transform commands, and the renderer draws the camera image, writes real-world
+depth and draws furniture with a selection outline. Touches that start on the user interface are ignored by the
+scene; a gesture recogniser separates taps, one-finger drags and two-finger pinch and twist; and a single
+transform controller holds an owner lock, so no two handlers change the same object at once. The same
+interaction code runs in an editor demo scene with a physics floor instead of AR.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=1.6mm,
+  box/.style={draw,rectangle,minimum width=0.86\columnwidth,minimum height=4.4mm,inner sep=1.5pt,font=\footnotesize,align=center},
+  >={Stealth[length=1.6mm]}]
+\node[box] (a) {iPhone camera frames + IMU + LiDAR depth};
+\node[box,below=of a] (b) {ARKit: VIO pose, tracking state, planes, mesh, depth, people};
+\node[box,below=of b] (c) {AR Foundation 6.6: plane raycast, anchors, mesh, occlusion};
+\node[box,below=of c] (d) {Surface provider: plane hit $\rightarrow$ LiDAR-mesh fallback};
+\node[box,below=of d] (e) {Touch router, gestures, transform owner lock};
+\node[box,below=of e] (f) {URP: camera image, real depth, furniture, outline};
+\node[box,below=of f] (g) {HUD: status, guidance, catalogue, edit tools};
+\foreach \x/\y in {a/b,b/c,c/d,d/e,e/f,f/g} \draw[->] (\x) -- (\y);
+\end{tikzpicture}
+\caption{System architecture on the iPhone; ARKit does the image processing.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Surface estimation and placement}
+Plane detection runs for horizontal and vertical planes, but readiness and placement use only upward-facing
+horizontal planes. ARKit scene reconstruction produces LiDAR mesh chunks that receive mesh colliders on a dedicated
+layer and are not drawn. LiDAR support is checked at runtime from the active meshing subsystem and scene-depth
+support; on an iPhone without LiDAR only planes are used. Fig.~\ref{fig:place} and Algorithm~1
+(Table~\ref{tab:alg}) describe placement. Anchors are created only while the session is tracking with no
+not-tracking reason. A failed anchor request is retried after
+\begin{equation}
+\delta_k = 0.5 \cdot 2^{\,k-1}\ \text{s},\quad k = 1,\dots,4,
+\end{equation}
+and the item keeps its last pose after the fifth failure. Duplicate taps are blocked within the same frame and
+for 0.3\,s, and at most 25 items can be placed. When several surfaces lie under a dragging finger, the one at
+the item's height ($\pm$0.12\,m) is used, and drag points farther than 10\,m are rejected. When a gesture ends, the item settles onto the highest
+supporting surface below it (a horizontal plane or, in M1, the LiDAR mesh, searched from 0.25\,m above to
+3\,m below): it falls at 9.81\,m/s$^2$ or rises at 1.5\,m/s and is re-anchored, so it neither floats nor sinks.
+
+\subsection{Compared methods and trial protocol}
+\emph{M0 (baseline)} is the standard AR Foundation workflow: a raycast against tracked ARKit planes within their
+polygons, keeping upward horizontal hits. \emph{M1} performs the same raycast and, only if it misses, raycasts the
+LiDAR mesh (step~3 of Algorithm~1). Both run in the same build and are switched in the in-app diagnostics panel,
+so device, rooms, model (Modern Chair), operator and the 10\,s timeout are identical. The thresholds
+($20^\circ$, 8\,m, 10\,s) were fixed before the trials and not tuned on them, so every room is a test condition.
+A trial starts when the chair is picked in the catalogue; it appears at the screen-centre reticle as soon as a
+surface lies under it, or on the next tap on a surface. The trial ends when the chair is placed (success) or
+after 10\,s (timeout). The app is restarted before every trial so that ARKit starts with an empty map and trials are
+independent. Three conditions were used: (1)~an open, textured floor; (2)~a small surface next to furniture;
+(3)~a plain, untextured cloth on the floor in dim light, where few image features are expected. Distances to
+the target were about 1.9, 1.5 and 1.0\,m. In each condition, 10 trials per method were run in alternating blocks (M0$\times$5, M1$\times$5, M0$\times$5, M1$\times$5), so that learning and lighting
+changes affect both methods. The app writes one CSV row per trial: method, room, outcome, time, surface type
+(plane or LiDAR mesh), hit distance and the number of taps that found no surface. Success rates are compared
+with a two-sided Fisher exact test (small binary samples), with 95\% Wilson intervals; times are compared with
+a two-sided Mann--Whitney test. When the operator picked the model again before a surface was found, the app closed the
+running timer and opened a new one; the analysis adds these parts back into one trial per app session
+(\texttt{Experiments/trials\_io.py}). The seconds spent reopening the catalogue between parts are not included,
+so the reported times are lower bounds with a resolution of about 1\,s. Practice trials before each block of 20 and extra trials after
+it are excluded by time windows stored with the data. The operator alternated methods by hand, and in condition~1
+one block was switched early, giving 9 M0 and 11 M1 trials.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=2mm,font=\footnotesize,
+  box/.style={draw,rectangle,minimum height=5.2mm,align=center},
+  dec/.style={draw,diamond,aspect=2.6,inner sep=0.6pt,align=center},
+  >={Stealth[length=1.6mm]}]
+\node[box] (t) {Tap on scene (not on UI)};
+\node[dec,below=of t] (p) {Horizontal-up\\plane hit?};
+\node[dec,below=of p] (m) {LiDAR mesh hit\\($\le 20^\circ$, $\le 8$\,m)?};
+\node[box,below=of m] (n) {No placement; show guidance};
+\node[box,right=6mm of m] (y) {Place, face camera,\\anchor when stable};
+\draw[->] (t) -- (p);
+\draw[->] (p) -- node[right]{No} (m);
+\draw[->] (m) -- node[right]{No} (n);
+\draw[->] (m) -- node[above]{Yes} (y);
+\draw[->] (p.east) -| node[pos=0.25,above]{Yes} (y.north);
+\end{tikzpicture}
+\caption{Placement decision: planes first, LiDAR mesh as fallback.}
+\label{fig:place}
+\end{figure}
+
+\begin{table}[t]
+\caption{Algorithm 1: Furniture placement}
+\label{tab:alg}
+\footnotesize
+\begin{tabular}{@{}L{0.96\columnwidth}@{}}
+\toprule
+\textbf{Input:} screen point $u$, armed model $m$, session state.\\
+\textbf{Output:} placed, anchored and selected item, or guidance.\\
+\midrule
+1. If the touch began on a UI element, ignore it.\\
+2. Raycast $u$ against tracked planes within their polygons; keep upward horizontal hits.\\
+3. If there is none, raycast the LiDAR mesh; accept faces within $20^\circ$ of up and within 8\,m.\\
+4. If there is still none, show guidance and stop.\\
+5. Instantiate $m$ with its floor pivot on the hit; set yaw to face the camera.\\
+6. If tracking is stable, request a world anchor; else queue it with retry $\delta_k$.\\
+7. Select the item and enable the outline.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Geometric corrections}
+\emph{Camera roll.} On the iPhone the ARKit device rotation could arrive in the sensor's landscape orientation.
+The device roll is measured from the gravity vector $\mathbf{g}$,
+\begin{equation}
+\phi_g = \operatorname{atan2}(g_x, -g_y),
+\end{equation}
+used only if $\lVert(g_x,g_y)\rVert \ge 0.5\lVert\mathbf{g}\rVert$. The camera roll $\phi_c$ is the signed angle,
+about the camera forward axis $\mathbf{f}$, from the projection of world up onto the plane normal to
+$\mathbf{f}$ to the camera up vector. With pitch at most $65^\circ$ and $|\phi_g| \le 20^\circ$, the correction
+\begin{equation}
+c = 90^\circ \cdot \operatorname{round}\!\big(\Delta(\phi_c,\phi_g)/90^\circ\big)
+\end{equation}
+is adopted after it stays unchanged for 0.4\,s, where $\Delta$ is the wrapped angle difference. The rendered
+rotation is $q = q_{\mathrm{raw}}\, R_{\mathbf{f}}(c)$, while the position still comes from the tracked pose.
+\emph{Camera height.} The XR origin's default camera offset of 1.1176\,m, applied by ARKit's
+tracking origin mode, is set to zero for handheld AR.
+
+\emph{Occlusion margin.} The background shader writes real-world depth $d$ into the depth buffer before opaque
+geometry. To stop the measured floor from cutting the base of furniture, depth is pushed back:
+\begin{equation}
+d' = d + s\,(m_a + m_r d),\quad m_a = 0.05\ \text{m},\ m_r = 0.08,
+\label{eq:margin}
+\end{equation}
+with $s \in \{0,1\}$ set by a user toggle. The ARKit people mask is combined with LiDAR depth, and person depth
+is used without the margin, so hands keep sharp edges.
+
+\subsection{Interaction and rendering}
+Axis moves use the closest point between the touch ray $\mathbf{o}+\lambda\mathbf{v}$ and the item axis
+$\mathbf{p}+t\mathbf{a}$ (unit vectors), clamped to $\pm 3$\,m:
+\begin{equation}
+t = \frac{b\,(\mathbf{v}\cdot\mathbf{w}) - \mathbf{a}\cdot\mathbf{w}}{1-b^2},\quad
+b = \mathbf{a}\cdot\mathbf{v},\ \mathbf{w} = \mathbf{p}-\mathbf{o}.
+\end{equation}
+Rotation maps a drag of $\Delta x$ pixels on a screen of width $W$ to $\theta = 360^\circ\,\Delta x/W$, optionally
+snapped to $15^\circ$ steps. Uniform scale is
+\begin{equation}
+s = \operatorname{clamp}\!\big(s_0\, 2^{\,\Delta y/(H/2)},\ 0.3,\ s_{\max}\big)
+\end{equation}
+for a vertical drag $\Delta y$ on a screen of height $H$; pinch and twist give scale and yaw. The selection
+outline is an inverted hull extruded by a constant 5 pixels in clip space, drawn in colour \#FFB000 only outside
+a stencil mask of the object, so it is occluded together with the object.
+
+\subsection{Evaluation procedure}
+Automated checks run in Unity batch mode: a project validator (catalogue, dimensions within 4\,cm, pivots,
+colliders, materials, scene wiring, XR settings), EditMode unit tests of the pure logic and PlayMode tests of
+scene flows in the demo scene. On the iPhone, the built-in diagnostics panel reports tracking state, camera roll and
+pitch, plane heights relative to the camera, LiDAR and mesh state, occlusion state and frame rate; screen
+recordings document the workflow. Observations are recorded as passed, failed or partial; tests that could not be executed are reported as
+not run. The trial protocol and the analysis script are in the repository (\texttt{Experiments/}).
+
+\section{Results}
+\emph{Placement trials (RQ1).} Table~\ref{tab:trials} lists all \NTrials{} counted trials. Over all
+conditions, M0 placed the chair within 10\,s in \SuccMzero{} of trials (95\% CI \CIMzero{}) and M1 in
+\SuccMone{} (\CIMone{}); Fisher $p=\PAll$. There was no timeout in any condition, including the plain cloth in
+dim light. Median time to placement was \MedMzero{}\,s (M0) and \MedMone{}\,s (M1), Mann--Whitney $p=\PTime$;
+per condition the medians differ by at most 0.1\,s. In M1, \MeshMone{} of the placements used the LiDAR mesh:
+every raycast hit an ARKit plane first, so the fallback was never triggered. Taps that found no surface averaged
+\TapsMzero{} per trial in M0 and \TapsMone{} in M1. No failure case was observed for either method; an extra M0
+attempt on the cloth, recorded to show a failure for the defence, also placed the chair within about 1\,s. 
+
+\begin{table}[t]
+\caption{Placement trials: M0 (planes only) vs.\ M1 (planes + LiDAR mesh)}
+\label{tab:trials}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Placed $\le$10\,s} & \multicolumn{2}{c}{Median time (s)} & On mesh & \multicolumn{2}{c}{$p$}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){7-8}
+Condition & M0 & M1 & M0 & M1 & M1 & succ.\ & time\\
+\midrule
+1: Open floor & 9/9 & 11/11 & 1.4 & 1.5 & 0 & 1.00 & 1.00\\
+2: Small surface & 10/10 & 10/10 & 1.0 & 1.0 & 0 & 1.00 & 1.00\\
+3: Plain / dim & 10/10 & 10/10 & 0.9 & 1.0 & 0 & 1.00 & 0.60\\
+\midrule
+All conditions & 29/29 & 31/31 & 1.0 & 1.1 & 0 & 1.00 & 0.81\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\emph{Automated verification.} Table~\ref{tab:auto} lists the automated runs. The first 1.4.0 run failed one
+EditMode test (a scan could be finished during tracking loss); after the fix all 126 passed. Version 1.6.1, the
+build used for the trials, passed the validator, 139/139 EditMode tests and 35 PlayMode tests (3 skipped).
+Table~\ref{tab:device} lists the observations on the iPhone. The diagnostics showed a camera roll of
+$-91^\circ$ to $-94^\circ$ with the phone upright, although ARKit's planes were correct (upward horizontal floor
+at $-0.9$\,m and table at $-0.45$\,m relative to the camera); this drew planes vertically and made content slide.
+A camera 1.12\,m too high placed planes ``in the air'', and LiDAR depth without a margin z-fought with the floor
+and the base of furniture. Screen recordings made on the iPhone show launch, catalogue, placement, walk-around,
+move, scale, delete and photo capture.
+
+\begin{table}[t]
+\caption{Automated verification (iOS build target)}
+\label{tab:auto}
+\centering\footnotesize
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Ver. & Date & Validator & EditMode & PlayMode\\
+\midrule
+1.3.0 & 3 Dec & passed & 104/104 & 26 + 2 skip.\\
+1.4.0 & 3 Dec & passed & 126/126 & 29 + 2 skip.\\
+1.6.1 & 15 Dec & passed & 139/139 & 35 + 3 skip.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Observations on the iPhone}
+\label{tab:device}
+\centering\footnotesize
+\begin{tabular}{@{}L{0.41\columnwidth}L{0.32\columnwidth}L{0.17\columnwidth}@{}}
+\toprule
+Observation & Action & Status\\
+\midrule
+``AR not supported'': ARKit library missing from build & Loader define set; build check & Fixed\\
+Camera roll $-91^\circ$\dots$-94^\circ$ upright & Gravity roll correction & Fixed\\
+Planes 1.12\,m too high & Camera offset 0 & Fixed\\
+Floor z-fights under LiDAR depth & Margin, Eq.~\eqref{eq:margin}; people mask & Not re-measured\\
+Full workflow (screen recordings) & --- & Observed\\
+M0 vs.\ M1, 60 trials & Table~\ref{tab:trials} & Measured\\
+Hand occlusion & --- & Not run\\
+Drift, jitter & --- & Not run\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion}
+RQ1: On our LiDAR iPhone the answer is no. Both methods placed every chair within about 1\,s,
+and the mesh fallback was never reached, because an ARKit plane was always available first. The likely reason is
+that ARKit itself uses LiDAR for plane detection on such devices (``Instant AR'' \cite{arkit}): our baseline is
+therefore not an image-only baseline, and the plain cloth in dim light did not slow plane detection down. The
+comparison shows that, for placement on floors and tables, adding the mesh as an explicit fallback brings no
+measurable benefit on this hardware, and that the benefit of depth is already inside ARKit's planes. A fair test
+of depth versus image features needs a phone without LiDAR, where M0 relies on image features only. The mesh
+fallback may still matter for surfaces that ARKit does not turn into planes (small, uneven or cluttered tops),
+which we did not test. Without drift or jitter measurements we cannot say how stable placements are once made,
+and success within 10\,s says nothing about centimetre accuracy. RQ2: The
+largest faults were not estimation errors but frame mismatches between ARKit and the engine: a quarter-turn
+roll and a 1.12\,m height offset, while ARKit's planes themselves were correct. Both were invisible in the editor,
+appeared only on the device and were found with the diagnostics. LiDAR depth was accurate enough to z-fight with
+furniture standing on the floor; the margin removes this, at the cost of not hiding virtual parts that lie
+less than the margin behind a real surface.
+
+\subsection{Threats to validity}
+Internal validity: one operator ran all trials and knew which method was active; alternating blocks and app
+restarts reduce, but do not remove, order and learning effects. The margin and offset fixes were not re-measured.
+External validity is limited to one LiDAR iPhone, three indoor conditions and about 10 trials per method per
+condition; an iPhone without LiDAR was not tested, so we cannot separate the contribution of depth from that of
+image features. With all trials successful, the test could not detect a difference in success rate, and times
+have a resolution of about 1\,s. Construct validity: success is defined by a 10\,s timeout and the operator's
+tap, not by geometric accuracy; ``stable'' and ``occluded'' were judged visually, with no centimetre-level ground
+truth. Unity 6000.6.5f1 is not a long-term-support release.
+
+\section{Conclusion and Future Work}
+We compared ARKit plane raycasting (M0) with an added LiDAR-mesh fallback (M1) for placing furniture on a
+LiDAR iPhone. In \NTrials{} trials across three conditions, both methods succeeded every time in about 1\,s and
+the fallback was never used, so it gave no measurable benefit; we attribute this to ARKit's own LiDAR-assisted
+plane detection. Device runs also showed that frame mismatches between ARKit and the engine, not estimation
+errors, caused the largest visible faults, and that they can be corrected geometrically. Future work: repeat the
+comparison on an iPhone without LiDAR to isolate the effect of depth, test small or uneven surfaces, measure
+drift and placement error with ArUco markers or ARStats \cite{scargill}, and add more rooms and operators.
+
+\vspace{3pt}
+\noindent\emph{Contributions and assistance} (roles per our proposal). Abror Jo'raboyev: AR Foundation/ARKit
+setup, plane and LiDAR-mesh placement, baseline M0 and the M0/M1 switch; Samandar Mirxosilov: 3D models,
+catalogue and editing interface; Mirjalol Abdujalilov: instrumentation (diagnostics panel, trial logging),
+trial protocol, device trials, analysis script and statistics. Code: \url{https://github.com/MirkoAb/ComputerVision_AR_FurniturePlacement}. An AI assistant (Claude, Anthropic) helped write code, documentation and this paper;
+the team checked all output and is responsible for it.
+
+\balance
+\footnotesize
+\begin{thebibliography}{10}
+\setlength{\itemsep}{1pt}
+\bibitem{scargill} T. Scargill, G. Premsankar, J. Chen, M. Gorlatova, ``Here to stay: A quantitative comparison
+of virtual object stability in markerless mobile AR,'' in \emph{Proc. IEEE/ACM CPHS Workshop}, 2022, pp.~24--29.
+\bibitem{feigl} T. Feigl, A. Porada, S. Steiner, C. L\"offler, C. Mutschler, M. Philippsen, ``Localization
+limitations of ARCore, ARKit, and HoloLens in dynamic large-scale industry environments,'' in \emph{Proc.
+VISIGRAPP (GRAPP)}, 2020.
+\bibitem{qin} T. Qin, P. Li, S. Shen, ``VINS-Mono: A robust and versatile monocular visual-inertial state
+estimator,'' \emph{IEEE Trans. Robotics}, vol.~34, no.~4, 2018.
+\bibitem{campos} C. Campos, R. Elvira, J. J. G\'omez Rodr\'iguez, J. M. M. Montiel, J. D. Tard\'os, ``ORB-SLAM3:
+An accurate open-source library for visual, visual-inertial, and multimap SLAM,'' \emph{IEEE Trans. Robotics},
+vol.~37, no.~6, 2021.
+\bibitem{arkit} Apple Inc., ``ARKit,'' developer documentation, \url{https://developer.apple.com/augmented-reality/arkit/},
+accessed Dec. 2026.
+\bibitem{arf} Unity Technologies, ``AR Foundation 6.x manual,''
+\url{https://docs.unity3d.com/Packages/com.unity.xr.arfoundation@latest}, accessed Dec. 2026.
+\end{thebibliography}
+
+\end{document}

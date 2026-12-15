@@ -138,7 +138,37 @@ namespace ARInterior.UI
                 return;
             }
 
+            LoadExperimentSettings();
             BindButtons();
+        }
+
+        const string MethodPrefKey = "ARInterior.Experiment.Method";
+        const string RoomPrefKey = "ARInterior.Experiment.Room";
+
+        /// <summary>
+        /// On the device the trial protocol restarts the app before every trial, so the chosen method and room must
+        /// survive the restart. Not loaded in the Editor, so tests always start from the defaults.
+        /// </summary>
+        void LoadExperimentSettings()
+        {
+            if (Application.isEditor)
+                return;
+            if (PlayerPrefs.HasKey(MethodPrefKey))
+                PlacementExperiment.Method = PlayerPrefs.GetInt(MethodPrefKey) == (int)PlacementMethod.PlanesOnly
+                    ? PlacementMethod.PlanesOnly
+                    : PlacementMethod.PlanesAndLiDAR;
+            if (PlayerPrefs.HasKey(RoomPrefKey))
+            {
+                var room = PlayerPrefs.GetInt(RoomPrefKey);
+                PlacementExperiment.Room = room >= 1 && room <= PlacementExperiment.RoomCount ? room : 1;
+            }
+        }
+
+        static void SaveExperimentSettings()
+        {
+            PlayerPrefs.SetInt(MethodPrefKey, (int)PlacementExperiment.Method);
+            PlayerPrefs.SetInt(RoomPrefKey, PlacementExperiment.Room);
+            PlayerPrefs.Save();
         }
 
         void OnEnable()
@@ -304,7 +334,9 @@ namespace ARInterior.UI
                 m_Trials.Cancel(Time.unscaledTime);
                 return;
             }
-            if (ExperimentEnabled)
+            // A trial runs from the first pick until placement or timeout: picking the model again while waiting
+            // for a surface continues the same trial instead of restarting its timer.
+            if (ExperimentEnabled && !m_Trials.IsActive)
                 m_Trials.Begin(PlacementExperiment.Method, PlacementExperiment.Room, definition.DisplayName, Time.unscaledTime);
             // Picking a model dismisses the sheet; like Measure's add button, the model appears at the centre circle
             // when a surface is there. Otherwise it stays armed and the next tap on a surface places it.
@@ -485,6 +517,7 @@ namespace ARInterior.UI
             PlacementExperiment.Method = PlacementExperiment.Method == PlacementMethod.PlanesOnly
                 ? PlacementMethod.PlanesAndLiDAR
                 : PlacementMethod.PlanesOnly;
+            SaveExperimentSettings();
             RefreshExperimentLabels();
             m_Interaction.ShowMessage(PlacementExperiment.Describe(PlacementExperiment.Method));
             RefreshDiagnostics();
@@ -497,6 +530,7 @@ namespace ARInterior.UI
                 return;
             m_Trials.Cancel(Time.unscaledTime);
             PlacementExperiment.Room = PlacementExperiment.NextRoom(PlacementExperiment.Room);
+            SaveExperimentSettings();
             RefreshExperimentLabels();
             m_Interaction.ShowMessage($"Trials are now logged as room {PlacementExperiment.Room}");
             RefreshDiagnostics();

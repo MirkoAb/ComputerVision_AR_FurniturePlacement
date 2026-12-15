@@ -19,6 +19,10 @@ namespace ARInterior.Interaction
         [SerializeField, Range(1, 100)] int m_MaxPlacedItems = 25;
         [SerializeField, Min(0f)] float m_PlacementCooldown = 0.3f;
         [SerializeField] bool m_DisarmAfterPlacement = true;
+        [Tooltip("Uniform scale a newly placed model starts with (1 = real size). Clamped to the model's limits.")]
+        [SerializeField, Range(0.3f, 1f)] float m_InitialScale = 1f;
+
+        public float InitialScale => m_InitialScale;
 
         readonly List<PlacedFurniture> m_Placed = new List<PlacedFurniture>();
         FurnitureDefinition m_Armed;
@@ -131,6 +135,8 @@ namespace ARInterior.Interaction
             var rotation = ManipulationMath.FacingViewer(position, m_Camera.transform.position);
             var instance = Instantiate(definition.Prefab, position, rotation, m_SurfaceProvider.PlacedObjectsRoot);
             instance.name = $"{definition.DisplayName} #{++m_Counter}";
+            instance.transform.localScale =
+                Vector3.one * ManipulationMath.ClampScale(m_InitialScale, instance.MinScale, instance.MaxScale);
             instance.Destroyed += OnItemDestroyed;
             m_Placed.Add(instance);
 

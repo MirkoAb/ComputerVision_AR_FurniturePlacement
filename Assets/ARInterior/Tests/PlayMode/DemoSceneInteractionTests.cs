@@ -199,7 +199,7 @@ namespace ARInterior.Tests
         }
 
         [Test]
-        public void Move_AxisYLiftsWithoutSideways()
+        public void Move_AxisYLiftsWithoutSideways_ThenFallsBackOntoTheFloor()
         {
             var chair = PlaceAt("modern-chair", new Vector3(-1f, 0f, -1f));
             m_Interaction.SetMode(InteractionMode.Move);
@@ -209,10 +209,29 @@ namespace ARInterior.Tests
             var end = ScreenOf(chair.transform.position + Vector3.up * 1.7f);
             Assert.IsTrue(m_Interaction.OnDragBegin(start, start));
             m_Interaction.OnDragUpdate(end);
-            m_Interaction.OnDragEnd();
-            Assert.AreEqual(0.5f, chair.transform.position.y, 0.05f);
+            Assert.AreEqual(0.5f, chair.transform.position.y, 0.05f, "The Y handle lifts the chair");
             Assert.AreEqual(-1f, chair.transform.position.x, 0.01f);
             Assert.AreEqual(-1f, chair.transform.position.z, 0.01f);
+            m_Interaction.OnDragEnd();
+            Assert.IsTrue(m_Interaction.IsSettling, "Released in the air, the chair falls onto the floor below it");
+        }
+
+        [UnityTest]
+        public IEnumerator ReleasedInTheAir_FallsOntoTheFloor()
+        {
+            var chair = PlaceAt("modern-chair", new Vector3(-1f, 0f, -1f));
+            m_Interaction.SetMode(InteractionMode.Move);
+            m_Interaction.SetMoveConstraint(MoveConstraint.AxisY);
+            var start = ScreenOf(chair.transform.position + Vector3.up * 1.2f);
+            var end = ScreenOf(chair.transform.position + Vector3.up * 1.7f);
+            Assert.IsTrue(m_Interaction.OnDragBegin(start, start));
+            m_Interaction.OnDragUpdate(end);
+            m_Interaction.OnDragEnd();
+            var started = Time.realtimeSinceStartup;
+            while (m_Interaction.IsSettling && Time.realtimeSinceStartup - started < 3f)
+                yield return null;
+            Assert.IsFalse(m_Interaction.IsSettling, "The fall ends");
+            Assert.AreEqual(0f, chair.transform.position.y, 0.01f, "The chair rests on the floor again");
         }
 
         [Test]
@@ -550,6 +569,11 @@ namespace ARInterior.Tests
             Assert.IsTrue(m_Interaction.OnDragBegin(start, start));
             m_Interaction.OnDragUpdate(ScreenOf(new Vector3(1.2f, 0f, 0.9f) + grab));
             m_Interaction.OnDragEnd();
+            // Gravity may settle the chair onto the surface under it (e.g. the rug); measure after it has landed.
+            var settleStart = Time.realtimeSinceStartup;
+            while (m_Interaction.IsSettling && Time.realtimeSinceStartup - settleStart < 3f)
+                yield return null;
+            Assert.IsFalse(m_Interaction.IsSettling, "Settling ends");
             var chairPose = (chair.transform.position, chair.transform.rotation, chair.transform.localScale);
 
             // No script may move placed furniture on its own: wait and compare.

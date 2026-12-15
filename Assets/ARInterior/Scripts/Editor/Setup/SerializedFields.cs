@@ -23,6 +23,13 @@ namespace ARInterior.EditorTools.Setup
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        public static void SetFloat(Object target, string field, float value)
+        {
+            var serialized = new SerializedObject(target);
+            Find(serialized, field).floatValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         public static void SetString(Object target, string field, string value)
         {
             var serialized = new SerializedObject(target);

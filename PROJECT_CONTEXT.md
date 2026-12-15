@@ -80,6 +80,17 @@ APK `Builds/Android/ARInteriorDesign.apk`); device tests pending — `Documentat
   counts in the panel; `Experiments/analyze_trials.py` + `EXPERIMENT_PROTOCOL.md`; `PlacementTrialTests` (EditMode).
   Pipeline NOT RUN, device NOT RUN.
 
+- **1.6.1 (unreleased, 2026-12-15): gravity** — after any gesture ends, `InteractionController.TryStartSettling` finds the
+  support below the item (`SurfaceProvider.TryFindSupport`: highest horizontal-up ARKit plane, and in M1 the LiDAR mesh,
+  searched from 0.25 m above to 3 m below) and lets it fall (9.81 m/s²) or rise (1.5 m/s) onto it, then re-anchors.
+  Fixes furniture hanging in the air / sinking after moves. `GravityMath` + tests. Pipeline NOT RUN, device NOT RUN.
+
+- **1.6.2 (15 Dec, device-run): experiment done.** HUD keeps Method/Room in PlayerPrefs (device only) and a re-pick does
+  not restart a running trial. 60 counted trials (3 conditions, windows in `Experiments/data/counted_windows.json`;
+  `trials_io.py` merges split trials per app session): M0 29/29, M1 31/31 placed, median 1.0 vs 1.1 s, mesh fallback
+  used 0/31 — no difference (ARKit planes already LiDAR-assisted, "Instant AR"). Paper/poster v2 in `Claude outputs/`.
+  Pipeline after the HUD edits: user ran it before the trials (not re-checked by Claude).
+
 ## 7. Known Issues
 - On-device: app runs (planes, placement, UI seen on the user's phone); occlusion failed in 1.1 test; 1.2.0 untested.
 - Project moved to `~/University_Projects/AR_Vr_project/AR_VR_Project` (colon removed from path); README/KNOWN_LIMITATIONS still mention the old colon path.

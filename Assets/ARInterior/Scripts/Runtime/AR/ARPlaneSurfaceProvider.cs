@@ -201,6 +201,72 @@ namespace ARInterior.AR
             return true;
         }
 
+        /// <summary>
+        /// Support below a point: the ARKit plane under it if there is one (planes are smooth, so small objects or
+        /// LiDAR noise on the floor cannot lift furniture); only where no plane exists, and only in M1, the LiDAR mesh,
+        /// whose height is the median of five rays in a 3 cm cross so a single spike or hole in the mesh is ignored.
+        /// </summary>
+        public override bool TryFindSupport(Vector3 position, float maxRise, float maxDrop, out float height)
+        {
+            height = 0f;
+            var origin = position + Vector3.up * maxRise;
+            var length = maxRise + maxDrop;
+
+            if (TryFindPlaneBelow(origin, length, out height))
+                return true;
+            if (!PlacementExperiment.LiDARFallbackEnabled || m_SceneMeshMask.value == 0)
+                return false;
+            return TryFindMeshBelow(origin, length, out height);
+        }
+
+        bool TryFindPlaneBelow(Vector3 origin, float length, out float height)
+        {
+            height = 0f;
+            var found = false;
+            if (m_RaycastManager == null || !m_RaycastManager.isActiveAndEnabled || m_RaycastManager.subsystem == null ||
+                !m_RaycastManager.Raycast(new Ray(origin, Vector3.down), s_Hits, TrackableType.PlaneWithinPolygon))
+                return false;
+            foreach (var candidate in s_Hits)
+            {
+                if (candidate.distance > length)
+                    continue;
+                if (candidate.trackable is ARPlane plane && plane.alignment != PlaneAlignment.HorizontalUp)
+                    continue;
+                var y = candidate.pose.position.y;
+                if (!found || y > height) // the first plane below the search start (a table top above the floor)
+                {
+                    height = y;
+                    found = true;
+                }
+            }
+            return found;
+        }
+
+        static readonly Vector3[] s_MeshProbeOffsets =
+        {
+            Vector3.zero, new Vector3(0.03f, 0f, 0f), new Vector3(-0.03f, 0f, 0f), new Vector3(0f, 0f, 0.03f),
+            new Vector3(0f, 0f, -0.03f)
+        };
+        static readonly List<float> s_MeshHeights = new List<float>(5);
+
+        bool TryFindMeshBelow(Vector3 origin, float length, out float height)
+        {
+            height = 0f;
+            s_MeshHeights.Clear();
+            foreach (var offset in s_MeshProbeOffsets)
+            {
+                if (Physics.Raycast(new Ray(origin + offset, Vector3.down), out var meshHit, length, m_SceneMeshMask,
+                        QueryTriggerInteraction.Ignore) &&
+                    SurfaceMath.IsUpwardFacing(meshHit.normal, m_MaxSceneMeshTilt))
+                    s_MeshHeights.Add(meshHit.point.y);
+            }
+            if (s_MeshHeights.Count < 3)
+                return false; // too few valid mesh samples here: treat as no surface
+            s_MeshHeights.Sort();
+            height = s_MeshHeights[s_MeshHeights.Count / 2];
+            return true;
+        }
+
         bool TryRaycastPlanes(Vector2 screenPosition, float? preferredHeight, float tolerance, out SurfaceHit hit)
         {
             hit = default;

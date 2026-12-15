@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Summarise placement_trials.csv (M0 = ARKit planes only, M1 = planes + LiDAR mesh).
 
-Usage: python3 Experiments/analyze_trials.py path/to/placement_trials.csv [more.csv ...]
+Usage: WINDOWS=Experiments/data/counted_windows.json python3 Experiments/analyze_trials.py Experiments/data/*.csv
+(WINDOWS keeps only the counted trials; SINCE=<UTC time> instead drops everything before that time.)
 Success = placed within the 10 s timeout. Cancelled trials are ignored.
 Prints a Markdown table per room and overall, plus a two-sided Fisher exact test on success.
 """
@@ -38,10 +39,11 @@ def summarise(rows):
 
 
 def main(paths):
-    rows = []
-    for path in paths:
-        with open(path, newline="", encoding="utf-8") as f:
-            rows += [r for r in csv.DictReader(f) if r["outcome"] != "cancelled"]
+    import os
+    import trials_io  # one trial per app session; see trials_io.py
+    windows = os.environ.get("WINDOWS")
+    rows = (trials_io.counted(paths, windows) if windows
+            else trials_io.trials(trials_io.load_rows(paths), since=os.environ.get("SINCE")))
     if not rows:
         sys.exit("no counted trials")
     groups = defaultdict(list)

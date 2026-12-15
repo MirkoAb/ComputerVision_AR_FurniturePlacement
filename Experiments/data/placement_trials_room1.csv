@@ -1,0 +1,37 @@
+index,utc,method,room,model,outcome,seconds,surface,distance_m,no_surface_taps
+1,2026-12-15T11:14:07Z,M1,1,Modern Chair,placed,0.00,plane,0.34,0
+1,2026-12-15T12:18:55Z,M1,1,Modern Chair,placed,0.00,plane,2.09,0
+1,2026-12-15T12:20:36Z,M0,1,Modern Chair,placed,0.00,plane,1.99,0
+1,2026-12-15T12:20:44Z,M0,1,Modern Chair,placed,0.00,plane,1.95,0
+1,2026-12-15T12:20:51Z,M0,1,Modern Chair,placed,0.00,plane,1.92,0
+1,2026-12-15T12:21:00Z,M0,1,Modern Chair,cancelled,1.73,none,0.00,0
+2,2026-12-15T12:21:00Z,M0,1,Modern Chair,placed,0.00,plane,1.90,0
+1,2026-12-15T12:21:23Z,M1,1,Modern Chair,cancelled,2.22,none,0.00,0
+2,2026-12-15T12:21:24Z,M1,1,Modern Chair,placed,0.00,plane,1.93,0
+1,2026-12-15T12:21:30Z,M1,1,Modern Chair,placed,0.00,plane,1.88,0
+1,2026-12-15T12:21:37Z,M1,1,Modern Chair,cancelled,1.50,none,0.00,0
+2,2026-12-15T12:21:37Z,M1,1,Modern Chair,placed,0.00,plane,1.90,0
+1,2026-12-15T12:21:46Z,M1,1,Modern Chair,cancelled,1.58,none,0.00,0
+2,2026-12-15T12:21:46Z,M1,1,Modern Chair,placed,0.00,plane,1.91,0
+1,2026-12-15T12:21:55Z,M1,1,Modern Chair,cancelled,1.47,none,0.00,0
+2,2026-12-15T12:21:56Z,M1,1,Modern Chair,placed,0.00,plane,1.90,0
+1,2026-12-15T12:22:04Z,M1,1,Modern Chair,placed,0.00,plane,1.90,0
+2,2026-12-15T12:22:05Z,M1,1,Dining Table,placed,0.00,plane,1.92,0
+3,2026-12-15T12:22:06Z,M1,1,Sofa,placed,0.00,plane,1.89,0
+1,2026-12-15T12:22:25Z,M0,1,Modern Chair,cancelled,1.83,none,0.00,0
+2,2026-12-15T12:22:26Z,M0,1,Modern Chair,placed,0.00,plane,1.87,0
+1,2026-12-15T12:22:33Z,M0,1,Modern Chair,cancelled,1.45,none,0.00,0
+2,2026-12-15T12:22:33Z,M0,1,Modern Chair,placed,0.00,plane,1.89,0
+1,2026-12-15T12:22:41Z,M0,1,Modern Chair,cancelled,1.55,none,0.00,0
+2,2026-12-15T12:22:42Z,M0,1,Modern Chair,placed,0.00,plane,1.93,0
+1,2026-12-15T12:22:51Z,M0,1,Modern Chair,cancelled,1.65,none,0.00,0
+2,2026-12-15T12:22:52Z,M0,1,Modern Chair,placed,0.00,plane,1.91,0
+1,2026-12-15T12:23:00Z,M0,1,Modern Chair,placed,0.00,plane,1.91,0
+1,2026-12-15T12:23:21Z,M1,1,Modern Chair,placed,0.00,plane,1.85,0
+1,2026-12-15T12:23:27Z,M1,1,Modern Chair,placed,0.00,plane,1.87,0
+1,2026-12-15T12:23:35Z,M1,1,Modern Chair,cancelled,1.77,none,0.00,0
+2,2026-12-15T12:23:35Z,M1,1,Modern Chair,placed,0.00,plane,1.93,0
+1,2026-12-15T12:23:44Z,M1,1,Modern Chair,cancelled,1.52,none,0.00,0
+2,2026-12-15T12:23:44Z,M1,1,Modern Chair,placed,0.00,plane,1.91,0
+1,2026-12-15T12:23:51Z,M1,1,Modern Chair,cancelled,1.22,none,0.00,0
+2,2026-12-15T12:23:52Z,M1,1,Modern Chair,placed,0.00,plane,1.88,0
