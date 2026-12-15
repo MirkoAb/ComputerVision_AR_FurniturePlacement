@@ -176,9 +176,10 @@ namespace ARInterior.AR
         public override bool TryRaycast(Vector2 screenPosition, float preferredHeight, float tolerance, out SurfaceHit hit) =>
             TryRaycastInternal(screenPosition, preferredHeight, tolerance, out hit);
 
+        // M1 (default): planes, then the LiDAR mesh. M0 (experiment baseline): planes only.
         bool TryRaycastInternal(Vector2 screenPosition, float? preferredHeight, float tolerance, out SurfaceHit hit) =>
             TryRaycastPlanes(screenPosition, preferredHeight, tolerance, out hit) ||
-            TryRaycastSceneMesh(screenPosition, out hit);
+            (PlacementExperiment.LiDARFallbackEnabled && TryRaycastSceneMesh(screenPosition, out hit));
 
         /// <summary>
         /// LiDAR fallback: the reconstructed room mesh covers areas where ARKit has not (yet) fitted a plane, e.g.

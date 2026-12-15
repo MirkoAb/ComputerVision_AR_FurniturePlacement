@@ -29,6 +29,8 @@ namespace ARInterior.Interaction
         public event Action<FurnitureDefinition> ArmedItemChanged;
         public event Action<PlacedFurniture> ItemPlaced;
         public event Action<PlacedFurniture> ItemRemoved;
+        /// <summary>Raised when a placement attempt finds no surface under the given screen point.</summary>
+        public event Action PlacementFoundNoSurface;
 
         public FurnitureCatalog Catalog => m_Catalog;
         public FurnitureDefinition ArmedItem => m_Armed;
@@ -39,6 +41,10 @@ namespace ARInterior.Interaction
 
         /// <summary>Human-readable reason for the last failed <see cref="TryPlace"/>; null for silent duplicate suppression.</summary>
         public string LastFailureReason { get; private set; }
+
+        /// <summary>Surface and camera distance of the most recent placement (for the placement experiment).</summary>
+        public Component LastPlacementSurface { get; private set; }
+        public float LastPlacementDistance { get; private set; }
 
         void Awake()
         {
@@ -107,6 +113,7 @@ namespace ARInterior.Interaction
             if (!m_SurfaceProvider.TryRaycast(screenPosition, out var hit))
             {
                 LastFailureReason = "No surface there — aim at the floor or a table";
+                PlacementFoundNoSurface?.Invoke();
                 return false;
             }
 
@@ -132,6 +139,8 @@ namespace ARInterior.Interaction
 
             m_LastPlacementFrame = Time.frameCount;
             m_LastPlacementTime = Time.unscaledTime;
+            LastPlacementSurface = hit.Surface;
+            LastPlacementDistance = hit.Distance;
             if (m_DisarmAfterPlacement)
                 Disarm();
 

@@ -74,6 +74,12 @@ APK `Builds/Android/ARInteriorDesign.apk`); device tests pending — `Documentat
   use diagnostics on device to find out.
 - Pipeline must be started by the user in macOS Terminal; Claude's shell cannot reach Unity.
 
+- **1.6.0 (unreleased, 2026-12-15): CV placement experiment** — `PlacementExperiment` (Core): M0 = ARKit planes only
+  (baseline), M1 = planes + LiDAR mesh fallback (default); ⓘ panel buttons `Method: M0/M1` and `Room: 1–3`;
+  `PlacementTrialRecorder` logs each trial (pick → placed / 10 s timeout) to `Documents/placement_trials.csv` and shows
+  counts in the panel; `Experiments/analyze_trials.py` + `EXPERIMENT_PROTOCOL.md`; `PlacementTrialTests` (EditMode).
+  Pipeline NOT RUN, device NOT RUN.
+
 ## 7. Known Issues
 - On-device: app runs (planes, placement, UI seen on the user's phone); occlusion failed in 1.1 test; 1.2.0 untested.
 - Project moved to `~/University_Projects/AR_Vr_project/AR_VR_Project` (colon removed from path); README/KNOWN_LIMITATIONS still mention the old colon path.

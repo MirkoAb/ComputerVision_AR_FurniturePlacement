@@ -3,7 +3,11 @@
 /[Tt]emp/
 /[Oo]bj/
 /[Bb]uild/
-/[Bb]uilds/
+/[Bb]uilds/*
+# keep the reproducible build/test pipeline scripts, not their logs
+!/[Bb]uilds/ci/
+/[Bb]uilds/ci/*
+!/[Bb]uilds/ci/*.command
 # Android Gradle/CMake intermediates created by the Unity Android build
 /.utmp/
 /[Ll]ogs/
@@ -45,3 +49,9 @@ crashlytics-build.properties
 
 # iOS: generated Xcode project (rebuilt by Builds/ci/run_pipeline_ios.command)
 Builds/iOS/
+
+# Promo video footage and renders (large media, not part of the project)
+/Promo/
+
+# Local scratch material (frames for slides, drafts)
+/Claude outputs/

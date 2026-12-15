@@ -30,7 +30,7 @@ namespace ARInterior.EditorTools.Setup
         // Scan references are AR-only (null in the demo scene); the AR checks below require them explicitly.
         static readonly HashSet<string> OptionalReferences = new HashSet<string>
         {
-            "m_EventSystem", "m_Icon", "m_Scanner", "m_ScanPreviewButton"
+            "m_EventSystem", "m_Icon", "m_Scanner", "m_ScanPreviewButton", "m_MethodButton", "m_RoomButton"
         };
 
         [MenuItem("AR Interior/3. Validate Project", priority = 2)]
@@ -389,7 +389,7 @@ namespace ARInterior.EditorTools.Setup
                 if (arHud != null)
                 {
                     var serializedArHud = new SerializedObject(arHud);
-                    foreach (var field in new[] { "m_Scanner", "m_ScanPreviewButton" })
+                    foreach (var field in new[] { "m_Scanner", "m_ScanPreviewButton", "m_MethodButton", "m_RoomButton" })
                     {
                         if (serializedArHud.FindProperty(field).objectReferenceValue == null)
                             problems.Add($"{name}: ARInteriorHUD.{field} must be assigned in the AR scene");

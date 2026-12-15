@@ -88,6 +88,12 @@ namespace ARInterior.UI
         [SerializeField] SceneScanProvider m_Scanner;
         [SerializeField] HudButton m_ScanPreviewButton;
 
+        [Header("Placement experiment (AR scene only)")]
+        [Tooltip("Switches M0 (ARKit planes only, baseline) and M1 (planes + LiDAR mesh).")]
+        [SerializeField] HudButton m_MethodButton;
+        [Tooltip("Labels trials with the room / condition 1–3.")]
+        [SerializeField] HudButton m_RoomButton;
+
         readonly HashSet<Button> m_BoundButtons = new HashSet<Button>();
         SelectionManager m_Selection;
         PlacementController m_Placement;
@@ -97,6 +103,8 @@ namespace ARInterior.UI
         bool m_GuidanceShowsMessage;
         readonly System.Text.StringBuilder m_DiagnosticsText = new System.Text.StringBuilder(512);
         readonly DiagnosticsSummary m_Summary = new DiagnosticsSummary();
+        readonly PlacementTrialRecorder m_Trials = new PlacementTrialRecorder();
+        bool ExperimentEnabled => m_MethodButton != null;
         float m_NextDiagnosticsRefresh;
 
         public bool DiagnosticsVisible => m_DiagnosticsPanel != null && m_DiagnosticsPanel.activeSelf;
@@ -142,6 +150,9 @@ namespace ARInterior.UI
             m_Placement.ArmedItemChanged += OnArmedItemChanged;
             m_Placement.ItemPlaced += OnPlacedItemsChanged;
             m_Placement.ItemRemoved += OnPlacedItemsChanged;
+            m_Placement.ItemPlaced += OnItemPlacedForTrial;
+            m_Placement.PlacementFoundNoSurface += m_Trials.RecordNoSurface;
+            m_Trials.Completed += OnTrialCompleted;
             m_Interaction.ModeChanged += OnModeChanged;
             m_Interaction.SettingsChanged += RefreshTools;
             m_Interaction.MessageShown += OnMessageShown;
@@ -164,6 +175,9 @@ namespace ARInterior.UI
             m_Placement.ArmedItemChanged -= OnArmedItemChanged;
             m_Placement.ItemPlaced -= OnPlacedItemsChanged;
             m_Placement.ItemRemoved -= OnPlacedItemsChanged;
+            m_Placement.ItemPlaced -= OnItemPlacedForTrial;
+            m_Placement.PlacementFoundNoSurface -= m_Trials.RecordNoSurface;
+            m_Trials.Completed -= OnTrialCompleted;
             m_Interaction.ModeChanged -= OnModeChanged;
             m_Interaction.SettingsChanged -= RefreshTools;
             m_Interaction.MessageShown -= OnMessageShown;
@@ -194,6 +208,8 @@ namespace ARInterior.UI
                 RefreshGuidance();
             if (DiagnosticsVisible && Time.unscaledTime >= m_NextDiagnosticsRefresh)
                 RefreshDiagnostics();
+            if (m_Trials.IsActive)
+                m_Trials.Tick(Time.unscaledTime);
         }
 
         // ------------------------------------------------------------------ binding
@@ -245,6 +261,12 @@ namespace ARInterior.UI
             Bind(m_OcclusionSourceButton, ToggleOcclusionSource);
             if (m_Scanner != null)
                 Bind(m_ScanPreviewButton, ToggleScanPreview);
+            if (ExperimentEnabled)
+            {
+                Bind(m_MethodButton, ToggleMethod);
+                Bind(m_RoomButton, NextRoom);
+                RefreshExperimentLabels();
+            }
             if (m_DiagnosticsPanel != null)
                 m_DiagnosticsPanel.SetActive(false);
 
@@ -278,7 +300,12 @@ namespace ARInterior.UI
             if (m_Placement.IsArmed && m_Selection.HasSelection)
                 m_Selection.Deselect();
             if (!m_Placement.IsArmed)
+            {
+                m_Trials.Cancel(Time.unscaledTime);
                 return;
+            }
+            if (ExperimentEnabled)
+                m_Trials.Begin(PlacementExperiment.Method, PlacementExperiment.Room, definition.DisplayName, Time.unscaledTime);
             // Picking a model dismisses the sheet; like Measure's add button, the model appears at the centre circle
             // when a surface is there. Otherwise it stays armed and the next tap on a surface places it.
             CloseCatalog();
@@ -447,6 +474,81 @@ namespace ARInterior.UI
             RefreshDiagnostics();
         }
 
+        // ------------------------------------------------------------------ placement experiment (M0 vs M1)
+
+        /// <summary>Switches the placement method between M0 (planes only) and M1 (planes + LiDAR mesh).</summary>
+        public void ToggleMethod()
+        {
+            if (!m_IsValid)
+                return;
+            m_Trials.Cancel(Time.unscaledTime);
+            PlacementExperiment.Method = PlacementExperiment.Method == PlacementMethod.PlanesOnly
+                ? PlacementMethod.PlanesAndLiDAR
+                : PlacementMethod.PlanesOnly;
+            RefreshExperimentLabels();
+            m_Interaction.ShowMessage(PlacementExperiment.Describe(PlacementExperiment.Method));
+            RefreshDiagnostics();
+        }
+
+        /// <summary>Moves trial labelling to the next room / condition (1 → 2 → 3 → 1).</summary>
+        public void NextRoom()
+        {
+            if (!m_IsValid)
+                return;
+            m_Trials.Cancel(Time.unscaledTime);
+            PlacementExperiment.Room = PlacementExperiment.NextRoom(PlacementExperiment.Room);
+            RefreshExperimentLabels();
+            m_Interaction.ShowMessage($"Trials are now logged as room {PlacementExperiment.Room}");
+            RefreshDiagnostics();
+        }
+
+        void RefreshExperimentLabels()
+        {
+            if (m_MethodButton != null)
+            {
+                m_MethodButton.SetLabel($"Method: {PlacementExperiment.Code(PlacementExperiment.Method)}");
+                m_MethodButton.SetActive(PlacementExperiment.Method == PlacementMethod.PlanesOnly);
+            }
+            if (m_RoomButton != null)
+                m_RoomButton.SetLabel($"Room: {PlacementExperiment.Room}");
+        }
+
+        void OnItemPlacedForTrial(PlacedFurniture item)
+        {
+            if (!m_Trials.IsActive)
+                return;
+            var surface = m_Placement.LastPlacementSurface;
+            var kind = surface is UnityEngine.XR.ARFoundation.ARPlane ? "plane"
+                : surface is Collider ? (m_Scanner != null ? "lidar_mesh" : "collider")
+                : "other";
+            m_Trials.Placed(Time.unscaledTime, kind, m_Placement.LastPlacementDistance);
+        }
+
+        void OnTrialCompleted(PlacementTrial trial)
+        {
+            var line = trial.ToCsv(System.DateTime.UtcNow);
+            Debug.Log($"[ARInterior] Trial {line}", this);
+            PlacementTrialFile.Append(line);
+            if (trial.Outcome == PlacementTrialOutcome.Timeout)
+                m_Interaction.ShowMessage($"Trial {trial.Index}: no placement within {m_Trials.Timeout:0} s");
+            if (DiagnosticsVisible)
+                RefreshDiagnostics();
+        }
+
+        void AppendExperimentSummary()
+        {
+            if (!ExperimentEnabled)
+                return;
+            m_Summary.Add(DiagnosticsSummary.Scene, "Experiment",
+                $"{PlacementExperiment.Code(PlacementExperiment.Method)} · room {PlacementExperiment.Room}");
+            foreach (var method in new[] { PlacementMethod.PlanesOnly, PlacementMethod.PlanesAndLiDAR })
+            {
+                m_Trials.GetStats(method, out var trials, out var placed, out var mean);
+                var value = trials == 0 ? "no trials" : $"{placed}/{trials} placed · {mean:0.0} s";
+                m_Summary.Add(DiagnosticsSummary.Scene, $"{PlacementExperiment.Code(method)} trials", value);
+            }
+        }
+
         void RefreshDiagnostics()
         {
             m_NextDiagnosticsRefresh = Time.unscaledTime + m_DiagnosticsRefreshInterval;
@@ -463,6 +565,7 @@ namespace ARInterior.UI
             var fps = Mathf.RoundToInt(1f / Mathf.Max(Time.smoothDeltaTime, 1e-4f));
             m_Summary.Add(DiagnosticsSummary.Scene, "Frame rate", $"{fps} FPS",
                 fps >= 50 ? DiagnosticLevel.Good : fps >= 30 ? DiagnosticLevel.Warning : DiagnosticLevel.Error);
+            AppendExperimentSummary();
             if (m_DiagnosticsSummaryLabel != null)
             {
                 m_DiagnosticsText.Clear();

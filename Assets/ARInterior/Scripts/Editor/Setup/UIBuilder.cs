@@ -216,7 +216,7 @@ namespace ARInterior.EditorTools.Setup
 
             // Toggles (bottom): AR 2 × 2 + details; demo without the mesh toggle.
             var toggles = CreateRect("Diagnostics Toggles", diagnosticsPanel);
-            var toggleRows = scanner != null ? 3 : 2;
+            var toggleRows = scanner != null ? 4 : 2;
             Anchor(toggles, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 12f * Pt), new Vector2(-24f * Pt, toggleRows * 30f * Pt + (toggleRows - 1) * 8f * Pt));
             var toggleLayout = toggles.gameObject.AddComponent<VerticalLayoutGroup>();
             toggleLayout.spacing = 8f * Pt;
@@ -224,7 +224,7 @@ namespace ARInterior.EditorTools.Setup
             toggleLayout.childControlHeight = true;
             toggleLayout.childForceExpandWidth = true;
             toggleLayout.childForceExpandHeight = true;
-            HudButton previewButton = null;
+            HudButton previewButton = null, methodButton = null, roomButton = null;
             HudButton smoothingButton, marginButton, sourceButton, detailsButton;
             if (scanner != null)
             {
@@ -235,7 +235,10 @@ namespace ARInterior.EditorTools.Setup
                 marginButton = CreateDiagnosticsToggle("Occlusion Margin Button", row2, style, "Margin: on");
                 sourceButton = CreateDiagnosticsToggle("Occlusion Source Button", row2, style, "Source: Depth");
                 var row3 = CreateToggleRow("Toggle Row 3", toggles);
-                detailsButton = CreateDiagnosticsToggle("Diagnostics Details Button", row3, style, "Details");
+                methodButton = CreateDiagnosticsToggle("Placement Method Button", row3, style, "Method: M1");
+                roomButton = CreateDiagnosticsToggle("Experiment Room Button", row3, style, "Room: 1");
+                var row4 = CreateToggleRow("Toggle Row 4", toggles);
+                detailsButton = CreateDiagnosticsToggle("Diagnostics Details Button", row4, style, "Details");
             }
             else
             {
@@ -366,6 +369,8 @@ namespace ARInterior.EditorTools.Setup
             {
                 SerializedFields.Set(hud, "m_Scanner", scanner);
                 SerializedFields.Set(hud, "m_ScanPreviewButton", previewButton);
+                SerializedFields.Set(hud, "m_MethodButton", methodButton);
+                SerializedFields.Set(hud, "m_RoomButton", roomButton);
             }
 
             // Only the active tool's options are visible at runtime; start in Select mode with the sheet closed.
